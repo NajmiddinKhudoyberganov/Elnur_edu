@@ -77,3 +77,26 @@ class Student(models.Model):
 
     def __str__(self):
         return f"{self.last_name} {self.first_name}"
+class WeeklyResult(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="weekly_results", verbose_name="O'quvchi")
+    week_date = models.DateField("Hafta sanasi")
+    score = models.PositiveIntegerField("Ball")
+    max_score = models.PositiveIntegerField("Maksimal ball", default=100)
+    comment = models.CharField("Izoh", max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = "Haftalik natija"
+        verbose_name_plural = "Haftalik natijalar"
+        ordering = ["-week_date", "student"]
+        constraints = [
+            models.UniqueConstraint(fields=["student", "week_date"], name="unique_student_week"),
+        ]
+
+    @property
+    def percent(self):
+        if not self.max_score:
+            return 0
+        return round(self.score * 100 / self.max_score, 1)
+
+    def __str__(self):
+        return f"{self.student} - {self.week_date} - {self.score}"

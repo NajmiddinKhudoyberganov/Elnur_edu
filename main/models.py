@@ -1,4 +1,6 @@
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Subject(models.Model):
@@ -69,6 +71,11 @@ class Student(models.Model):
     parent_phone = models.CharField("Ota-ona telefoni", max_length=20)
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="students", verbose_name="Guruh")
     is_active = models.BooleanField("O'qiyapti", default=True)
+    payment_day = models.PositiveSmallIntegerField(
+        "To'lov kuni (oyning nechasi)",
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(28)],
+    )
 
     class Meta:
         verbose_name = "O'quvchi"
@@ -77,6 +84,8 @@ class Student(models.Model):
 
     def __str__(self):
         return f"{self.last_name} {self.first_name}"
+
+
 class WeeklyResult(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="weekly_results", verbose_name="O'quvchi")
     week_date = models.DateField("Hafta sanasi")
@@ -100,3 +109,52 @@ class WeeklyResult(models.Model):
 
     def __str__(self):
         return f"{self.student} - {self.week_date} - {self.score}"
+
+
+class Payment(models.Model):
+    METHODS = [("cash", "Naqd"), ("card", "Karta")]
+
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="payments", verbose_name="O'quvchi")
+    amount = models.PositiveIntegerField("Summa (so'm)")
+    paid_date = models.DateField("To'langan sana", default=timezone.localdate)
+    for_month = models.DateField("Qaysi oy uchun", help_text="Oyning 1-sanasini kiriting, masalan 2026-11-01")
+    method = models.CharField("To'lov turi", max_length=10, choices=METHODS, default="cash")
+    comment = models.CharField("Izoh", max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = "To'lov"
+        verbose_name_plural = "To'lovlar"
+        ordering = ["-paid_date"]
+
+    def __str__(self):
+        return f"{self.student} - {self.for_month:%Y-%m} - {self.amount}"
+
+
+class Course(models.Model):
+    name = models.CharField("Kurs nomi", max_length=150)
+    description = models.TextField("Tavsif", blank=True)
+    image = models.ImageField("Rasm", upload_to="courses/", blank=True)
+    price = models.PositiveIntegerField("Narx (so'm/oy)", default=0)
+    duration = models.CharField("Davomiyligi", max_length=50, blank=True, help_text="Masalan: 6 oy")
+    is_active = models.BooleanField("Saytda ko'rsatilsin", default=True)
+
+    class Meta:
+        verbose_name = "Kurs"
+        verbose_name_plural = "Kurslar"
+
+    def __str__(self):
+        return self.name
+
+
+class Announcement(models.Model):
+    title = models.CharField("Sarlavha", max_length=200)
+    text = models.TextField("Matn")
+    created = models.DateTimeField("Sana", default=timezone.now)
+
+    class Meta:
+        verbose_name = "E'lon"
+        verbose_name_plural = "E'lonlar"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return self.title

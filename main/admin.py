@@ -1,7 +1,11 @@
 from django.contrib import admin
-from import_export import resources, fields
+from django.db.models import F, Q, Sum
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+from import_export import fields, resources
 from import_export.admin import ExportMixin
-from .models import Subject, Teacher, Group, Schedule, Student, WeeklyResult
+
+from .models import Group, Payment, Schedule, Student, Subject, Teacher, WeeklyResult
 
 
 class ScheduleInline(admin.TabularInline):
@@ -26,11 +30,46 @@ class GroupAdmin(admin.ModelAdmin):
     inlines = [ScheduleInline]
 
 
+class PaymentStatusFilter(admin.SimpleListFilter):
+    title = "To'lov holati (shu oy)"
+    parameter_name = "pay_status"
+
+    def lookups(self, request, model_admin):
+        return [
+            ("debt", "Qarzdorlar"),
+            ("today", "Bugun to'lov kuni"),
+            ("soon", "3 kun ichida"),
+        ]
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        if not value:
+            return queryset
+        today = timezone.localdate()
+        month_start = today.replace(day=1)
+        qs = (
+            queryset.filter(is_active=True)
+            .annotate(
+                paid=Coalesce(
+                    Sum("payments__amount", filter=Q(payments__for_month=month_start)), 0
+                )
+            )
+            .filter(paid__lt=F("group__monthly_price"))
+        )
+        if value == "debt":
+            return qs.filter(payment_day__lt=today.day)
+        if value == "today":
+            return qs.filter(payment_day=today.day)
+        return qs.filter(payment_day__gt=today.day, payment_day__lte=today.day + 3)
+
+
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ["last_name", "first_name", "group", "parent_phone", "is_active"]
-    list_filter = ["group", "is_active"]
+    list_display = ["last_name", "first_name", "group", "parent_phone", "payment_day", "is_active"]
+    list_filter = [PaymentStatusFilter, "group", "is_active"]
     search_fields = ["first_name", "last_name", "parent_phone"]
+
+
 class WeeklyResultResource(resources.ModelResource):
     subject = fields.Field(attribute="student__group__subject__name", column_name="Fan")
     group = fields.Field(attribute="student__group__name", column_name="Guruh")
@@ -60,3 +99,11 @@ class WeeklyResultAdmin(ExportMixin, admin.ModelAdmin):
     @admin.display(description="Guruh")
     def group_name(self, obj):
         return obj.student.group
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = ["student", "for_month", "amount", "method", "paid_date"]
+    list_filter = ["for_month", "method", "student__group"]
+    search_fields = ["student__first_name", "student__last_name"]
+    autocomplete_fields = ["student"]

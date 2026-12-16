@@ -196,3 +196,19 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.phone}"
+class Result(models.Model):
+    student_name = models.CharField("O'quvchi ismi", max_length=150)
+    exam = models.CharField("Imtihon", max_length=100, help_text="Masalan: DTM, IELTS, Sertifikat")
+    score = models.CharField("Ball", max_length=30, help_text="Masalan: 189.5 yoki 7.5")
+    university = models.CharField("Universitet", max_length=150, blank=True)
+    year = models.PositiveIntegerField("Yil", default=2026)
+    photo = models.ImageField("Rasm", upload_to="results/", blank=True)
+    is_published = models.BooleanField("Saytda ko'rsatilsin", default=True)
+
+    class Meta:
+        verbose_name = "Natija (saytda)"
+        verbose_name_plural = "Natijalar (saytda)"
+        ordering = ["-year", "-id"]
+
+    def __str__(self):
+        return f"{self.student_name} - {self.exam} {self.score}"

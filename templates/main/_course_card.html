@@ -15,5 +15,6 @@
   </div>
   <div class="card-footer bg-white border-0">
     <a href="{% url 'course_detail' c.pk %}" class="btn btn-outline-primary btn-sm">Batafsil</a>
+    <a href="{% url 'enroll' %}?course={{ c.pk }}" class="btn btn-primary btn-sm">Yozilish</a>
   </div>
 </div>

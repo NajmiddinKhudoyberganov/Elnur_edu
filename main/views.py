@@ -1,7 +1,8 @@
 from django.contrib import messages
 from django.shortcuts import render, get_object_or_404, redirect
+
 from .forms import EnrollmentForm, ContactForm
-from .models import Teacher, Group, Course, Announcement
+from .models import Teacher, Group, Course, Announcement, Result
 
 
 def home(request):
@@ -40,6 +41,13 @@ def schedule(request):
 def announcements(request):
     items = Announcement.objects.all()
     return render(request, "main/announcements.html", {"announcements": items})
+
+
+def results(request):
+    items = Result.objects.filter(is_published=True)
+    return render(request, "main/results.html", {"results": items})
+
+
 def enroll(request):
     initial = {}
     if request.GET.get("course"):

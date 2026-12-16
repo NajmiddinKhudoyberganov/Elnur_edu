@@ -4,6 +4,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 from import_export import fields, resources
 from import_export.admin import ExportMixin
+
 from .models import (
     Announcement,
     ContactMessage,
@@ -11,6 +12,7 @@ from .models import (
     Enrollment,
     Group,
     Payment,
+    Result,
     Schedule,
     Student,
     Subject,
@@ -131,6 +133,8 @@ class PaymentAdmin(admin.ModelAdmin):
     list_filter = ["for_month", "method", "student__group"]
     search_fields = ["student__first_name", "student__last_name"]
     autocomplete_fields = ["student"]
+
+
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
     list_display = ["name", "phone", "course", "status", "created"]
@@ -142,3 +146,10 @@ class EnrollmentAdmin(admin.ModelAdmin):
 class ContactMessageAdmin(admin.ModelAdmin):
     list_display = ["name", "phone", "created", "is_read"]
     list_filter = ["is_read"]
+
+
+@admin.register(Result)
+class ResultAdmin(admin.ModelAdmin):
+    list_display = ["student_name", "exam", "score", "university", "year", "is_published"]
+    list_filter = ["year", "exam", "is_published"]
+    search_fields = ["student_name", "university"]

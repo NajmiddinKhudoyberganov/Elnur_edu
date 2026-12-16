@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Kurslar - Elnur Edu{% endblock %}
+{% block content %}
+<h2 class="mb-4">Kurslarimiz</h2>
+<div class="row g-4">
+  {% for c in courses %}
+    <div class="col-md-4">
+      {% include "main/_course_card.html" %}
+    </div>
+  {% empty %}
+    <p class="text-muted">Hozircha kurslar qo'shilmagan.</p>
+  {% endfor %}
+</div>
+{% endblock %}

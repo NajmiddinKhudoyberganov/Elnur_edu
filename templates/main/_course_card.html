@@ -1,0 +1,19 @@
+<div class="card h-100 shadow-sm">
+  {% if c.image %}
+    <img src="{{ c.image.url }}" class="card-img-top" alt="{{ c.name }}" style="height:190px;object-fit:cover">
+  {% else %}
+    <div class="d-flex align-items-center justify-content-center text-white"
+         style="height:190px;background:linear-gradient(135deg,#2c3e50,#3498db)">
+      <i class="bi bi-book" style="font-size:3.5rem"></i>
+    </div>
+  {% endif %}
+  <div class="card-body">
+    <h5 class="card-title">{{ c.name }}</h5>
+    {% if c.duration %}<p class="text-muted small mb-1"><i class="bi bi-clock"></i> {{ c.duration }}</p>{% endif %}
+    {% if c.price %}<p class="fw-bold text-primary mb-2">{{ c.price|floatformat:0 }} so'm/oy</p>{% endif %}
+    <p class="card-text">{{ c.description|truncatechars:100 }}</p>
+  </div>
+  <div class="card-footer bg-white border-0">
+    <a href="{% url 'course_detail' c.pk %}" class="btn btn-outline-primary btn-sm">Batafsil</a>
+  </div>
+</div>

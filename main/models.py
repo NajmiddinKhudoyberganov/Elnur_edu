@@ -157,4 +157,42 @@ class Announcement(models.Model):
         ordering = ["-created"]
 
     def __str__(self):
-        return self.title
+        return self.titleclea
+
+class Enrollment(models.Model):
+    STATUSES = [
+        ("new", "Yangi"),
+        ("contacted", "Bog'lanildi"),
+        ("accepted", "Qabul qilindi"),
+        ("rejected", "Rad etildi"),
+    ]
+
+    name = models.CharField("Ism", max_length=100)
+    phone = models.CharField("Telefon", max_length=20)
+    course = models.ForeignKey(Course, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Kurs")
+    status = models.CharField("Holat", max_length=10, choices=STATUSES, default="new")
+    created = models.DateTimeField("Sana", default=timezone.now)
+
+    class Meta:
+        verbose_name = "Ariza"
+        verbose_name_plural = "Arizalar"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.name} - {self.phone}"
+
+
+class ContactMessage(models.Model):
+    name = models.CharField("Ism", max_length=100)
+    phone = models.CharField("Telefon", max_length=20)
+    message = models.TextField("Xabar")
+    created = models.DateTimeField("Sana", default=timezone.now)
+    is_read = models.BooleanField("O'qildi", default=False)
+
+    class Meta:
+        verbose_name = "Xabar"
+        verbose_name_plural = "Xabarlar"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.name} - {self.phone}"

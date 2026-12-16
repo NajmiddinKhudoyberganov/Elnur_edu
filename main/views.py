@@ -1,9 +1,26 @@
-from django.shortcuts import render
-from .models import Teacher, Group
+from django.contrib import messages
+from django.shortcuts import render, get_object_or_404, redirect
+from .forms import EnrollmentForm, ContactForm
+from .models import Teacher, Group, Course, Announcement
 
 
 def home(request):
-    return render(request, "main/home.html")
+    courses = Course.objects.filter(is_active=True)[:3]
+    announcements = Announcement.objects.all()[:3]
+    return render(request, "main/home.html", {
+        "courses": courses,
+        "announcements": announcements,
+    })
+
+
+def courses(request):
+    courses = Course.objects.filter(is_active=True)
+    return render(request, "main/courses.html", {"courses": courses})
+
+
+def course_detail(request, pk):
+    course = get_object_or_404(Course, pk=pk, is_active=True)
+    return render(request, "main/course_detail.html", {"course": course})
 
 
 def teachers(request):
@@ -18,3 +35,27 @@ def schedule(request):
         .order_by("subject__name", "name")
     )
     return render(request, "main/schedule.html", {"groups": groups})
+
+
+def announcements(request):
+    items = Announcement.objects.all()
+    return render(request, "main/announcements.html", {"announcements": items})
+def enroll(request):
+    initial = {}
+    if request.GET.get("course"):
+        initial["course"] = request.GET["course"]
+    form = EnrollmentForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Arizangiz qabul qilindi! Tez orada siz bilan bog'lanamiz.")
+        return redirect("enroll")
+    return render(request, "main/enroll.html", {"form": form})
+
+
+def contact(request):
+    form = ContactForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Xabaringiz yuborildi. Rahmat!")
+        return redirect("contact")
+    return render(request, "main/contact.html", {"form": form})

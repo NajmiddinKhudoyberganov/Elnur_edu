@@ -19,14 +19,24 @@
       <div class="collapse navbar-collapse" id="menu">
         <ul class="navbar-nav me-auto">
           <li class="nav-item"><a class="nav-link" href="{% url 'home' %}"><i class="bi bi-house-fill"></i> Bosh sahifa</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'courses' %}"><i class="bi bi-book"></i> Kurslar</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'teachers' %}"><i class="bi bi-people"></i> Ustozlar</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'schedule' %}"><i class="bi bi-calendar-week"></i> Dars jadvali</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'announcements' %}"><i class="bi bi-megaphone"></i> E'lonlar</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'contact' %}"><i class="bi bi-telephone"></i> Aloqa</a></li>
         </ul>
+        <a href="{% url 'enroll' %}" class="btn btn-outline-light">Kursga yozilish</a>
       </div>
     </div>
   </nav>
 
   <main class="container my-4">
+    {% if messages %}
+      {% for m in messages %}
+        <div class="alert alert-{{ m.tags|default:'info' }}">{{ m }}</div>
+      {% endfor %}
+    {% endif %}
+
     {% block content %}{% endblock %}
   </main>
 

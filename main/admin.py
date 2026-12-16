@@ -4,8 +4,19 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 from import_export import fields, resources
 from import_export.admin import ExportMixin
-
-from .models import Group, Payment, Schedule, Student, Subject, Teacher, WeeklyResult
+from .models import (
+    Announcement,
+    ContactMessage,
+    Course,
+    Enrollment,
+    Group,
+    Payment,
+    Schedule,
+    Student,
+    Subject,
+    Teacher,
+    WeeklyResult,
+)
 
 
 class ScheduleInline(admin.TabularInline):
@@ -28,6 +39,19 @@ class GroupAdmin(admin.ModelAdmin):
     list_display = ["name", "subject", "teacher", "monthly_price"]
     list_filter = ["subject"]
     inlines = [ScheduleInline]
+
+
+@admin.register(Course)
+class CourseAdmin(admin.ModelAdmin):
+    list_display = ["name", "price", "duration", "is_active"]
+    list_filter = ["is_active"]
+    search_fields = ["name"]
+
+
+@admin.register(Announcement)
+class AnnouncementAdmin(admin.ModelAdmin):
+    list_display = ["title", "created"]
+    search_fields = ["title"]
 
 
 class PaymentStatusFilter(admin.SimpleListFilter):
@@ -107,3 +131,14 @@ class PaymentAdmin(admin.ModelAdmin):
     list_filter = ["for_month", "method", "student__group"]
     search_fields = ["student__first_name", "student__last_name"]
     autocomplete_fields = ["student"]
+@admin.register(Enrollment)
+class EnrollmentAdmin(admin.ModelAdmin):
+    list_display = ["name", "phone", "course", "status", "created"]
+    list_filter = ["status", "course"]
+    search_fields = ["name", "phone"]
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ["name", "phone", "created", "is_read"]
+    list_filter = ["is_read"]

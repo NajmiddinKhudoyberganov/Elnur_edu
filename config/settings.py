@@ -2,12 +2,16 @@
 Django settings for config project.
 """
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Pastdagi qatorni o'zingizdagi SECRET_KEY bilan almashtiring (yoki yangisini yarating, pastga qarang)
-SECRET_KEY = 'BU_YERGA_KALIT_QOYING'
+load_dotenv(BASE_DIR / ".env")
+
+SECRET_KEY = os.environ.get("SECRET_KEY", "faqat-lokal-ishlash-uchun-kalit")
 
 DEBUG = True
 
@@ -23,6 +27,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'main',
     'import_export',
+    'crispy_forms',
+    'crispy_bootstrap5',
 ]
 
 MIDDLEWARE = [
@@ -81,3 +87,6 @@ STATIC_URL = 'static/'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
+CRISPY_TEMPLATE_PACK = "bootstrap5"

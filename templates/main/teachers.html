@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Ustozlar - Elnur Edu{% endblock %}
+{% block content %}
+<h2 class="mb-4">Ustozlarimiz</h2>
+<div class="row g-4">
+  {% for t in teachers %}
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      {% if t.photo %}
+        <img src="{{ t.photo.url }}" class="card-img-top" alt="{{ t }}" style="height:260px;object-fit:cover">
+      {% else %}
+        <div class="d-flex align-items-center justify-content-center text-white"
+             style="height:260px;background:linear-gradient(135deg,#2c3e50,#3498db)">
+          <i class="bi bi-person-fill" style="font-size:5rem"></i>
+        </div>
+      {% endif %}
+      <div class="card-body">
+        <h5 class="card-title">{{ t.last_name }} {{ t.first_name }}</h5>
+        <p class="text-primary mb-1">{{ t.subject|default_if_none:"" }}</p>
+        <p class="text-muted small mb-2">Tajriba: {{ t.experience }} yil</p>
+        {% if t.bio %}<p class="card-text">{{ t.bio }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">Hozircha ustozlar qo'shilmagan.</p>
+  {% endfor %}
+</div>
+{% endblock %}

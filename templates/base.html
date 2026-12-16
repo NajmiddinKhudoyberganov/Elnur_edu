@@ -25,6 +25,9 @@
           <li class="nav-item"><a class="nav-link" href="{% url 'announcements' %}"><i class="bi bi-megaphone"></i> E'lonlar</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'results' %}"><i class="bi bi-trophy"></i> Natijalar</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'contact' %}"><i class="bi bi-telephone"></i> Aloqa</a></li>
+          {% if user.is_staff %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'debtors' %}"><i class="bi bi-cash-coin"></i> Qarzdorlar</a></li>
+          {% endif %}
         </ul>
         <a href="{% url 'enroll' %}" class="btn btn-outline-light">Kursga yozilish</a>
       </div>

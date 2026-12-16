@@ -8,7 +8,9 @@ urlpatterns = [
     path("ustozlar/", views.teachers, name="teachers"),
     path("jadval/", views.schedule, name="schedule"),
     path("elonlar/", views.announcements, name="announcements"),
+    path("natijalar/", views.results, name="results"),
     path("yozilish/", views.enroll, name="enroll"),
     path("aloqa/", views.contact, name="contact"),
-    path("natijalar/", views.results, name="results"),
+    path("qarzdorlar/", views.debtors, name="debtors"),
+    path("qarzdorlar/excel/", views.debtors_export, name="debtors_export"),
 ]

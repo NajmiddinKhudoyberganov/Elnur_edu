@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Qarzdorlar - Elnur Edu{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h2 class="mb-0">Qarzdorlar ({{ month|date:"F Y" }})</h2>
+  <a href="{% url 'debtors_export' %}{% if status %}?status={{ status }}{% endif %}" class="btn btn-success">
+    <i class="bi bi-file-earmark-excel"></i> Excel'ga yuklash
+  </a>
+</div>
+
+<div class="mb-3">
+  <a href="{% url 'debtors' %}" class="btn btn-sm {% if not status %}btn-dark{% else %}btn-outline-dark{% endif %}">Hammasi</a>
+  {% for key, label in statuses.items %}
+    <a href="?status={{ key }}" class="btn btn-sm {% if status == key %}btn-dark{% else %}btn-outline-dark{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle bg-white shadow-sm">
+    <thead class="table-dark">
+      <tr>
+        <th>O'quvchi</th>
+        <th>Guruh</th>
+        <th>Ota-ona telefoni</th>
+        <th>To'lov kuni</th>
+        <th class="text-end">To'lagan</th>
+        <th class="text-end">Qarz</th>
+        <th>Holat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.student }}</td>
+        <td>{{ r.group }}</td>
+        <td><a href="tel:{{ r.student.parent_phone }}">{{ r.student.parent_phone }}</a></td>
+        <td>{{ r.student.payment_day }}-kun</td>
+        <td class="text-end">{{ r.paid|floatformat:0 }}</td>
+        <td class="text-end fw-bold">{{ r.debt|floatformat:0 }}</td>
+        <td>
+          {% if r.status == "overdue" %}<span class="badge bg-danger">{{ r.status_label }}</span>
+          {% elif r.status == "today" %}<span class="badge bg-warning text-dark">{{ r.status_label }}</span>
+          {% elif r.status == "soon" %}<span class="badge bg-info text-dark">{{ r.status_label }}</span>
+          {% else %}<span class="badge bg-secondary">{{ r.status_label }}</span>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center text-muted py-4">Qarzdor yo'q 🎉</td></tr>
+      {% endfor %}
+    </tbody>
+    {% if rows %}
+    <tfoot>
+      <tr class="table-light">
+        <td colspan="5" class="text-end fw-bold">Jami qarz (so'm):</td>
+        <td class="text-end fw-bold">{{ total|floatformat:0 }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+    {% endif %}
+  </table>
+</div>
+{% endblock %}

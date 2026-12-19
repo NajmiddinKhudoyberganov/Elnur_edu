@@ -1,16 +1,14 @@
 import io
 
-from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Q, Sum
 from django.db.models.functions import Coalesce
 from django.http import HttpResponse
-from django.shortcuts import render, get_object_or_404, redirect
+from django.shortcuts import render
 from django.utils import timezone
 from openpyxl import Workbook
 
-from .forms import EnrollmentForm, ContactForm
-from .models import Teacher, Group, Course, Announcement, Result, Student
+from .decorators import manager_required
+from .models import Enrollment, Group, Payment, Student
 
 STATUS_LABELS = {
     "overdue": "Kechikkan",
@@ -19,70 +17,6 @@ STATUS_LABELS = {
     "waiting": "Hali erta",
 }
 STATUS_ORDER = {"overdue": 0, "today": 1, "soon": 2, "waiting": 3}
-
-
-def home(request):
-    courses = Course.objects.filter(is_active=True)[:3]
-    announcements = Announcement.objects.all()[:3]
-    return render(request, "main/home.html", {
-        "courses": courses,
-        "announcements": announcements,
-    })
-
-
-def courses(request):
-    courses = Course.objects.filter(is_active=True)
-    return render(request, "main/courses.html", {"courses": courses})
-
-
-def course_detail(request, pk):
-    course = get_object_or_404(Course, pk=pk, is_active=True)
-    return render(request, "main/course_detail.html", {"course": course})
-
-
-def teachers(request):
-    teachers = Teacher.objects.select_related("subject")
-    return render(request, "main/teachers.html", {"teachers": teachers})
-
-
-def schedule(request):
-    groups = (
-        Group.objects.select_related("subject", "teacher")
-        .prefetch_related("schedules")
-        .order_by("subject__name", "name")
-    )
-    return render(request, "main/schedule.html", {"groups": groups})
-
-
-def announcements(request):
-    items = Announcement.objects.all()
-    return render(request, "main/announcements.html", {"announcements": items})
-
-
-def results(request):
-    items = Result.objects.filter(is_published=True)
-    return render(request, "main/results.html", {"results": items})
-
-
-def enroll(request):
-    initial = {}
-    if request.GET.get("course"):
-        initial["course"] = request.GET["course"]
-    form = EnrollmentForm(request.POST or None, initial=initial)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Arizangiz qabul qilindi! Tez orada siz bilan bog'lanamiz.")
-        return redirect("enroll")
-    return render(request, "main/enroll.html", {"form": form})
-
-
-def contact(request):
-    form = ContactForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Xabaringiz yuborildi. Rahmat!")
-        return redirect("contact")
-    return render(request, "main/contact.html", {"form": form})
 
 
 def get_debtors():
@@ -125,12 +59,38 @@ def get_debtors():
     return rows
 
 
-@staff_member_required
-def debtors(request):
+def filter_rows(request):
     rows = get_debtors()
     status = request.GET.get("status", "")
     if status in STATUS_LABELS:
         rows = [r for r in rows if r["status"] == status]
+    else:
+        status = ""
+    return rows, status
+
+
+@manager_required
+def dashboard(request):
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+    rows = get_debtors()
+    income = Payment.objects.filter(for_month=month_start).aggregate(s=Sum("amount"))["s"] or 0
+    context = {
+        "today": today,
+        "students_count": Student.objects.filter(is_active=True).count(),
+        "groups_count": Group.objects.count(),
+        "income": income,
+        "debtors_count": len(rows),
+        "debt_total": sum(r["debt"] for r in rows),
+        "new_enrollments": Enrollment.objects.filter(status="new").count(),
+        "urgent": [r for r in rows if r["status"] in ("overdue", "today")][:8],
+    }
+    return render(request, "main/dashboard.html", context)
+
+
+@manager_required
+def debtors(request):
+    rows, status = filter_rows(request)
     return render(request, "main/debtors.html", {
         "rows": rows,
         "total": sum(r["debt"] for r in rows),
@@ -140,12 +100,9 @@ def debtors(request):
     })
 
 
-@staff_member_required
+@manager_required
 def debtors_export(request):
-    rows = get_debtors()
-    status = request.GET.get("status", "")
-    if status in STATUS_LABELS:
-        rows = [r for r in rows if r["status"] == status]
+    rows, _ = filter_rows(request)
 
     wb = Workbook()
     ws = wb.active
@@ -164,4 +121,4 @@ def debtors_export(request):
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     response["Content-Disposition"] = 'attachment; filename="qarzdorlar.xlsx"'
-    return responses
+    return response

@@ -4,31 +4,25 @@
 <h2 class="mb-4">Bosh panel <small class="text-muted fs-6">{{ today|date:"d.m.Y" }}</small></h2>
 
 <div class="row g-3 mb-4">
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-md-4">
     <div class="card shadow-sm text-center h-100"><div class="card-body">
       <div class="text-muted">O'quvchilar</div>
       <div class="display-6">{{ students_count }}</div>
       <small class="text-muted">{{ groups_count }} ta guruh</small>
     </div></div>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-6 col-md-4">
     <div class="card shadow-sm text-center h-100"><div class="card-body">
       <div class="text-muted">Shu oy tushum</div>
       <div class="display-6 text-success">{{ income|floatformat:0 }}</div>
       <small class="text-muted">so'm</small>
     </div></div>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-6 col-md-4">
     <div class="card shadow-sm text-center h-100"><div class="card-body">
       <div class="text-muted">Qarzdorlar</div>
       <div class="display-6 text-danger">{{ debtors_count }}</div>
       <small class="text-muted">jami {{ debt_total|floatformat:0 }} so'm</small>
-    </div></div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card shadow-sm text-center h-100"><div class="card-body">
-      <div class="text-muted">Yangi arizalar</div>
-      <div class="display-6">{{ new_enrollments }}</div>
     </div></div>
   </div>
 </div>

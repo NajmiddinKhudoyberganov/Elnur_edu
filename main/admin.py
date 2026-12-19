@@ -6,17 +6,11 @@ from import_export import fields, resources
 from import_export.admin import ExportMixin
 
 from .models import (
-    Announcement,
-    ContactMessage,
-    Course,
-    Enrollment,
     Group,
     Payment,
-    Result,
     Schedule,
     Student,
     Subject,
-    Teacher,
     WeeklyResult,
 )
 
@@ -31,29 +25,11 @@ class SubjectAdmin(admin.ModelAdmin):
     list_display = ["name"]
 
 
-@admin.register(Teacher)
-class TeacherAdmin(admin.ModelAdmin):
-    list_display = ["last_name", "first_name", "subject", "experience"]
-
-
 @admin.register(Group)
 class GroupAdmin(admin.ModelAdmin):
-    list_display = ["name", "subject", "teacher", "monthly_price"]
+    list_display = ["name", "subject", "monthly_price"]
     list_filter = ["subject"]
     inlines = [ScheduleInline]
-
-
-@admin.register(Course)
-class CourseAdmin(admin.ModelAdmin):
-    list_display = ["name", "price", "duration", "is_active"]
-    list_filter = ["is_active"]
-    search_fields = ["name"]
-
-
-@admin.register(Announcement)
-class AnnouncementAdmin(admin.ModelAdmin):
-    list_display = ["title", "created"]
-    search_fields = ["title"]
 
 
 class PaymentStatusFilter(admin.SimpleListFilter):
@@ -133,23 +109,3 @@ class PaymentAdmin(admin.ModelAdmin):
     list_filter = ["for_month", "method", "student__group"]
     search_fields = ["student__first_name", "student__last_name"]
     autocomplete_fields = ["student"]
-
-
-@admin.register(Enrollment)
-class EnrollmentAdmin(admin.ModelAdmin):
-    list_display = ["name", "phone", "course", "status", "created"]
-    list_filter = ["status", "course"]
-    search_fields = ["name", "phone"]
-
-
-@admin.register(ContactMessage)
-class ContactMessageAdmin(admin.ModelAdmin):
-    list_display = ["name", "phone", "created", "is_read"]
-    list_filter = ["is_read"]
-
-
-@admin.register(Result)
-class ResultAdmin(admin.ModelAdmin):
-    list_display = ["student_name", "exam", "score", "university", "year", "is_published"]
-    list_filter = ["year", "exam", "is_published"]
-    search_fields = ["student_name", "university"]

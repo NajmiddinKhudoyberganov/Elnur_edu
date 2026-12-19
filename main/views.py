@@ -8,7 +8,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 
 from .decorators import manager_required
-from .models import Enrollment, Group, Payment, Student
+from .models import Group, Payment, Student
 
 STATUS_LABELS = {
     "overdue": "Kechikkan",
@@ -82,7 +82,6 @@ def dashboard(request):
         "income": income,
         "debtors_count": len(rows),
         "debt_total": sum(r["debt"] for r in rows),
-        "new_enrollments": Enrollment.objects.filter(status="new").count(),
         "urgent": [r for r in rows if r["status"] in ("overdue", "today")][:8],
     }
     return render(request, "main/dashboard.html", context)

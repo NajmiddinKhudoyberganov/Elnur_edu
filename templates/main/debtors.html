@@ -2,17 +2,12 @@
 {% block title %}Qarzdorlar - Elnur Edu{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-  <h2 class="mb-0">Qarzdorlar <small class="text-secondary fs-6">{{ month|date:"F Y" }}</small></h2>
-  <a href="{% url 'debtors_export' %}{% if status %}?status={{ status }}{% endif %}" class="btn btn-primary">
+  <h2 class="mb-0">Shu oy to'lamaganlar <small class="text-secondary fs-6">{{ month|date:"F Y" }}</small></h2>
+  {% if rows %}
+  <a href="{% url 'debtors_export' %}" class="btn btn-primary">
     <i class="bi bi-file-earmark-excel"></i> Excel'ga yuklash
   </a>
-</div>
-
-<div class="mb-4 d-flex flex-wrap gap-2">
-  <a href="{% url 'debtors' %}" class="btn btn-sm {% if not status %}btn-dark{% else %}btn-outline-dark{% endif %}">Hammasi</a>
-  {% for key, label in statuses.items %}
-    <a href="?status={{ key }}" class="btn btn-sm {% if status == key %}btn-dark{% else %}btn-outline-dark{% endif %}">{{ label }}</a>
-  {% endfor %}
+  {% endif %}
 </div>
 
 <div class="card">
@@ -23,38 +18,26 @@
           <th>O'quvchi</th>
           <th>Guruh</th>
           <th>Ota-ona telefoni</th>
-          <th>To'lov kuni</th>
-          <th class="text-end">To'lagan</th>
-          <th class="text-end">Qarz</th>
-          <th>Holat</th>
+          <th class="text-end">Qarz (so'm)</th>
         </tr>
       </thead>
       <tbody>
         {% for r in rows %}
         <tr>
-          <td>{{ r.student }}</td>
+          <td><strong>{{ r.student }}</strong> <span class="text-danger">to'lamadi</span></td>
           <td>{{ r.group }}</td>
           <td><a href="tel:{{ r.student.parent_phone }}">{{ r.student.parent_phone }}</a></td>
-          <td>{{ r.student.payment_day }}-kun</td>
-          <td class="text-end">{{ r.paid|floatformat:0 }}</td>
           <td class="text-end fw-bold">{{ r.debt|floatformat:0 }}</td>
-          <td>
-            {% if r.status == "overdue" %}<span class="badge rounded-pill bg-danger">{{ r.status_label }}</span>
-            {% elif r.status == "today" %}<span class="badge rounded-pill bg-warning text-dark">{{ r.status_label }}</span>
-            {% elif r.status == "soon" %}<span class="badge rounded-pill bg-info text-dark">{{ r.status_label }}</span>
-            {% else %}<span class="badge rounded-pill bg-secondary">{{ r.status_label }}</span>{% endif %}
-          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="text-center text-secondary py-5">Qarzdor yo'q</td></tr>
+        <tr><td colspan="4" class="text-center text-secondary py-5">Hamma shu oy to'lagan</td></tr>
         {% endfor %}
       </tbody>
       {% if rows %}
       <tfoot>
         <tr>
-          <td colspan="5" class="text-end fw-bold">Jami qarz (so'm):</td>
+          <td colspan="3" class="text-end fw-bold">Jami qarz:</td>
           <td class="text-end fw-bold">{{ total|floatformat:0 }}</td>
-          <td></td>
         </tr>
       </tfoot>
       {% endif %}

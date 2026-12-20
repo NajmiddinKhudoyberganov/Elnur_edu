@@ -1,8 +1,8 @@
 import io
 
 from django.contrib import messages
-from django.db.models import Q, Sum
-from django.db.models.functions import Coalesce
+from django.db.models import FloatField, Q, Sum
+from django.db.models.functions import Cast, Coalesce
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -95,6 +95,15 @@ def debtors_export(request):
     return _xlsx_response(wb, "qarzdorlar.xlsx")
 
 
+def _with_percent(qs):
+    return qs.annotate(
+        pct=Cast("score", FloatField()) * 100.0 / Cast("max_score", FloatField())
+    )
+
+
+WEEKLY_ORDER = ["-pct", "student__last_name", "student__first_name"]
+
+
 @manager_required
 def weekly_export(request):
     wb = Workbook()
@@ -105,6 +114,7 @@ def weekly_export(request):
     group = request.GET.get("f", "")
     if group.isdigit():
         qs = qs.filter(student__group_id=int(group))
+    qs = _with_percent(qs).order_by(*WEEKLY_ORDER)
     for w in qs:
         s = w.student
         ws.append([s.group.subject.name, s.group.name, s.last_name, s.first_name,
@@ -183,7 +193,10 @@ SECTIONS = {
     "weekly": {
         "title": "Haftalik ball", "one": "Natija",
         "model": WeeklyResult, "form": WeeklyResultForm,
-        "qs": lambda: WeeklyResult.objects.select_related("student__group"),
+        "qs": lambda: _with_percent(
+            WeeklyResult.objects.select_related("student__group")
+        ),
+        "order": WEEKLY_ORDER,
         "search": ["student__first_name", "student__last_name"],
         "placeholder": "O'quvchi ismi yoki familiyasi bo'yicha qidirish",
         "filter": group_filter("student__"),
@@ -226,6 +239,9 @@ def crud_list(request, key):
             qs = qs.filter(**{flt["field"]: int(selected)})
         else:
             selected = ""
+
+    if cfg.get("order"):
+        qs = qs.order_by(*cfg["order"])
 
     rows = [{"obj": o, "cells": [fn(o) for _, fn in cfg["columns"]]} for o in qs]
     return render(request, "main/crud_list.html", {

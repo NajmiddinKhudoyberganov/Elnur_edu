@@ -38,24 +38,28 @@
     .table { --bs-table-bg: transparent; }
     .table thead th { color: #64748b; font-weight: 500; font-size: .85rem; }
     .btn { border-radius: 999px; padding: .55rem 1.4rem; font-weight: 500; }
+    .btn-sm { padding: .3rem .9rem; }
     .btn-primary, .btn-dark { background: var(--ink); border-color: var(--ink); color: #fff; }
     .btn-primary:hover, .btn-dark:hover { background: #1e293b; border-color: #1e293b; }
     .btn-outline-dark { border-color: #cbd5e1; background: #fff; }
-    .form-control { border-radius: 14px; padding: .65rem 1rem; }
+    .form-control, .form-select { border-radius: 14px; padding: .65rem 1rem; }
     a { color: var(--accent); }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <a href="{% url 'dashboard' %}" class="brand"><i class="bi bi-mortarboard-fill"></i> Elnur Edu</a>
+      <a href="{% url 'debtors' %}" class="brand"><i class="bi bi-mortarboard-fill"></i> Elnur Edu</a>
 
       {% if user.is_authenticated %}
       <nav class="nav flex-wrap">
-        <a class="nav-link" href="{% url 'admin:main_student_changelist' %}">O'quvchilar</a>
-        <a class="nav-link" href="{% url 'admin:main_group_changelist' %}">Guruhlar</a>
-        <a class="nav-link" href="{% url 'admin:main_payment_changelist' %}">To'lovlar</a>
-        <a class="nav-link" href="{% url 'admin:main_weeklyresult_changelist' %}">Haftalik ball</a>
+        {% with k=request.resolver_match.kwargs.key %}
+        <a class="nav-link {% if k == 'students' %}active{% endif %}" href="{% url 'crud_list' 'students' %}">O'quvchilar</a>
+        <a class="nav-link {% if k == 'groups' %}active{% endif %}" href="{% url 'crud_list' 'groups' %}">Guruhlar</a>
+        <a class="nav-link {% if k == 'subjects' %}active{% endif %}" href="{% url 'crud_list' 'subjects' %}">Fanlar</a>
+        <a class="nav-link {% if k == 'payments' %}active{% endif %}" href="{% url 'crud_list' 'payments' %}">To'lovlar</a>
+        <a class="nav-link {% if k == 'weekly' %}active{% endif %}" href="{% url 'crud_list' 'weekly' %}">Haftalik ball</a>
+        {% endwith %}
         <a class="nav-link {% if request.resolver_match.url_name == 'debtors' %}active{% endif %}" href="{% url 'debtors' %}">Qarzdorlar</a>
       </nav>
       <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center gap-2">

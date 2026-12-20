@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}O'chirish - Elnur Edu{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card card-body">
+      <h3>O'chirishni tasdiqlang</h3>
+      <p class="mt-2"><strong>{{ obj }}</strong> o'chiriladi. Bog'langan ma'lumotlar (masalan, o'quvchining to'lovlari) ham o'chadi. Qaytarib bo'lmaydi.</p>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button class="btn btn-primary">Ha, o'chirish</button>
+        <a href="{% url 'crud_list' key %}" class="btn btn-outline-dark">Bekor qilish</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

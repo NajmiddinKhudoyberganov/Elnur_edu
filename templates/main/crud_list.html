@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.title }} - Elnur Edu{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <h2 class="mb-0">{{ cfg.title }}</h2>
+  <div class="d-flex gap-2">
+    {% if cfg.export %}
+    <a href="{% url cfg.export %}" class="btn btn-outline-dark"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    {% endif %}
+    <a href="{% url 'crud_add' key %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Qo'shish</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          {% for h in headers %}<th>{{ h }}</th>{% endfor %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          {% for c in r.cells %}<td>{{ c }}</td>{% endfor %}
+          <td class="text-end text-nowrap">
+            <a href="{% url 'crud_edit' key r.obj.pk %}" class="btn btn-sm btn-outline-dark">O'zgartirish</a>
+            <a href="{% url 'crud_delete' key r.obj.pk %}" class="btn btn-sm btn-outline-dark text-danger">O'chirish</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ headers|length|add:1 }}" class="text-center text-secondary py-5">Hozircha yo'q</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

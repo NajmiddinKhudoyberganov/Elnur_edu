@@ -78,6 +78,9 @@ def weekly_export(request):
     ws.title = "Haftalik ball"
     ws.append(["Fan", "Guruh", "Familiya", "Ism", "Sana", "Ball", "Maksimal", "Foiz"])
     qs = WeeklyResult.objects.select_related("student__group__subject")
+    group = request.GET.get("f", "")
+    if group.isdigit():
+        qs = qs.filter(student__group_id=int(group))
     for w in qs:
         s = w.student
         ws.append([s.group.subject.name, s.group.name, s.last_name, s.first_name,
@@ -87,11 +90,24 @@ def weekly_export(request):
 
 # ---------- Ro'yxat / qo'shish / o'zgartirish / o'chirish ----------
 
+GROUP_FILTER = {
+    "field": "{prefix}group",
+    "options": lambda: Group.objects.select_related("subject"),
+    "label": "Hamma guruhlar",
+}
+
+
+def group_filter(prefix=""):
+    return {**GROUP_FILTER, "field": f"{prefix}group"}
+
+
 SECTIONS = {
     "students": {
         "title": "O'quvchilar", "one": "O'quvchi",
         "model": Student, "form": StudentForm,
         "qs": lambda: Student.objects.select_related("group__subject"),
+        "search": ["first_name", "last_name", "parent_phone", "phone"],
+        "filter": group_filter(""),
         "columns": [
             ("O'quvchi", lambda o: str(o)),
             ("Guruh", lambda o: str(o.group)),
@@ -104,6 +120,12 @@ SECTIONS = {
         "title": "Guruhlar", "one": "Guruh",
         "model": Group, "form": GroupForm,
         "qs": lambda: Group.objects.select_related("subject"),
+        "search": ["name", "subject__name"],
+        "filter": {
+            "field": "subject",
+            "options": lambda: Subject.objects.all(),
+            "label": "Hamma fanlar",
+        },
         "columns": [
             ("Guruh", lambda o: o.name),
             ("Fan", lambda o: str(o.subject)),
@@ -115,12 +137,15 @@ SECTIONS = {
         "title": "Fanlar", "one": "Fan",
         "model": Subject, "form": SubjectForm,
         "qs": lambda: Subject.objects.all(),
+        "search": ["name"],
         "columns": [("Fan", lambda o: o.name)],
     },
     "payments": {
         "title": "To'lovlar", "one": "To'lov",
         "model": Payment, "form": PaymentForm,
         "qs": lambda: Payment.objects.select_related("student__group"),
+        "search": ["student__first_name", "student__last_name", "student__parent_phone"],
+        "filter": group_filter("student__"),
         "columns": [
             ("O'quvchi", lambda o: str(o.student)),
             ("Summa", lambda o: money(o.amount)),
@@ -133,6 +158,8 @@ SECTIONS = {
         "title": "Haftalik ball", "one": "Natija",
         "model": WeeklyResult, "form": WeeklyResultForm,
         "qs": lambda: WeeklyResult.objects.select_related("student__group"),
+        "search": ["student__first_name", "student__last_name"],
+        "filter": group_filter("student__"),
         "export": "weekly_export",
         "columns": [
             ("O'quvchi", lambda o: str(o.student)),
@@ -154,12 +181,32 @@ def _section(key):
 @manager_required
 def crud_list(request, key):
     cfg = _section(key)
-    rows = []
-    for obj in cfg["qs"]():
-        rows.append({"obj": obj, "cells": [fn(obj) for _, fn in cfg["columns"]]})
+    qs = cfg["qs"]()
+
+    q = request.GET.get("q", "").strip()
+    if q and cfg.get("search"):
+        cond = Q()
+        for f in cfg["search"]:
+            cond |= Q(**{f"{f}__icontains": q})
+        qs = qs.filter(cond)
+
+    flt = cfg.get("filter")
+    selected = request.GET.get("f", "")
+    filter_options = None
+    if flt:
+        filter_options = flt["options"]()
+        if selected.isdigit():
+            qs = qs.filter(**{flt["field"]: int(selected)})
+        else:
+            selected = ""
+
+    rows = [{"obj": o, "cells": [fn(o) for _, fn in cfg["columns"]]} for o in qs]
     return render(request, "main/crud_list.html", {
         "key": key, "cfg": cfg, "rows": rows,
         "headers": [h for h, _ in cfg["columns"]],
+        "q": q, "selected": selected, "filter_options": filter_options,
+        "filter_label": flt["label"] if flt else "",
+        "count": len(rows),
     })
 
 

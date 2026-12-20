@@ -1,15 +1,34 @@
 {% extends "base.html" %}
 {% block title %}{{ cfg.title }} - Elnur Edu{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-  <h2 class="mb-0">{{ cfg.title }}</h2>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h2 class="mb-0">{{ cfg.title }} <small class="text-secondary fs-6">{{ count }} ta</small></h2>
   <div class="d-flex gap-2">
     {% if cfg.export %}
-    <a href="{% url cfg.export %}" class="btn btn-outline-dark"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    <a href="{% url cfg.export %}{% if selected %}?f={{ selected }}{% endif %}" class="btn btn-outline-dark"><i class="bi bi-file-earmark-excel"></i> Excel</a>
     {% endif %}
     <a href="{% url 'crud_add' key %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Qo'shish</a>
   </div>
 </div>
+
+{% if cfg.search %}
+<form method="get" class="d-flex flex-wrap gap-2 mb-4">
+  <input type="search" name="q" value="{{ q }}" class="form-control" style="max-width:320px"
+         placeholder="Qidirish: ism, familiya, telefon...">
+  {% if filter_options %}
+  <select name="f" class="form-select" style="max-width:260px" onchange="this.form.submit()">
+    <option value="">{{ filter_label }}</option>
+    {% for o in filter_options %}
+    <option value="{{ o.pk }}" {% if selected == o.pk|stringformat:"s" %}selected{% endif %}>{{ o }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  <button class="btn btn-primary"><i class="bi bi-search"></i> Izlash</button>
+  {% if q or selected %}
+  <a href="{% url 'crud_list' key %}" class="btn btn-outline-dark">Tozalash</a>
+  {% endif %}
+</form>
+{% endif %}
 
 <div class="card">
   <div class="table-responsive">
@@ -30,7 +49,7 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="{{ headers|length|add:1 }}" class="text-center text-secondary py-5">Hozircha yo'q</td></tr>
+        <tr><td colspan="{{ headers|length|add:1 }}" class="text-center text-secondary py-5">Hech narsa topilmadi</td></tr>
         {% endfor %}
       </tbody>
     </table>

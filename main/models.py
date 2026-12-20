@@ -35,6 +35,7 @@ class Group(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, verbose_name="Fan")
     teacher = models.ForeignKey(Teacher, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Ustoz")
     monthly_price = models.PositiveIntegerField("Oylik narx (so'm)", default=0)
+    yearly_price = models.PositiveIntegerField("Yillik narx (so'm)", default=0)
 
     class Meta:
         verbose_name = "Guruh"
@@ -81,6 +82,10 @@ class Student(models.Model):
         verbose_name = "O'quvchi"
         verbose_name_plural = "O'quvchilar"
         ordering = ["last_name", "first_name"]
+
+    @property
+    def total_price(self):
+        return self.group.yearly_price
 
     def __str__(self):
         return f"{self.last_name} {self.first_name}"
@@ -157,7 +162,8 @@ class Announcement(models.Model):
         ordering = ["-created"]
 
     def __str__(self):
-        return self.titleclea
+        return self.title
+
 
 class Enrollment(models.Model):
     STATUSES = [
@@ -196,6 +202,8 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.phone}"
+
+
 class Result(models.Model):
     student_name = models.CharField("O'quvchi ismi", max_length=150)
     exam = models.CharField("Imtihon", max_length=100, help_text="Masalan: DTM, IELTS, Sertifikat")

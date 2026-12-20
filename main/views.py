@@ -5,12 +5,11 @@ from django.db.models import FloatField, Q, Sum
 from django.db.models.functions import Cast, Coalesce
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 from openpyxl import Workbook
 
 from .decorators import manager_required
 from .forms import (GroupForm, PaymentForm, StudentForm, SubjectForm,
-                    WeeklyResultForm, month_label)
+                    WeeklyResultForm)
 from .models import Group, Payment, Student, Subject, WeeklyResult
 from .templatetags.money import money
 
@@ -18,15 +17,10 @@ from .templatetags.money import money
 
 
 def get_debtors(q="", group_id=None):
-    month_start = timezone.localdate().replace(day=1)
     students = (
-        Student.objects.filter(is_active=True, group__monthly_price__gt=0)
+        Student.objects.filter(is_active=True)
         .select_related("group", "group__subject")
-        .annotate(
-            paid=Coalesce(
-                Sum("payments__amount", filter=Q(payments__for_month=month_start)), 0
-            )
-        )
+        .annotate(paid=Coalesce(Sum("payments__amount"), 0))
     )
     if q:
         students = students.filter(
@@ -40,10 +34,14 @@ def get_debtors(q="", group_id=None):
 
     rows = []
     for s in students:
-        debt = s.group.monthly_price - s.paid
+        price = s.total_price  # alohida narx yoki guruh narxi
+        if price <= 0:
+            continue
+        debt = price - s.paid
         if debt > 0:
-            rows.append({"student": s, "group": s.group, "paid": s.paid, "debt": debt})
-    rows.sort(key=lambda r: r["student"].last_name)
+            rows.append({"student": s, "group": s.group, "price": price,
+                         "paid": s.paid, "debt": debt})
+    rows.sort(key=lambda r: -r["debt"])
     return rows
 
 
@@ -63,7 +61,6 @@ def debtors(request):
     return render(request, "main/debtors.html", {
         "rows": rows,
         "total": sum(r["debt"] for r in rows),
-        "month": timezone.localdate(),
         "q": q,
         "selected": selected,
         "groups": Group.objects.select_related("subject"),
@@ -87,11 +84,12 @@ def debtors_export(request):
     wb = Workbook()
     ws = wb.active
     ws.title = "Qarzdorlar"
-    ws.append(["Familiya", "Ism", "Guruh", "Ota-ona telefoni", "To'lagan", "Qarz"])
+    ws.append(["Familiya", "Ism", "Guruh", "Ota-ona telefoni",
+               "Yillik narx", "To'lagan", "Qolgan qarz"])
     for r in get_debtors(q, group_id):
         s = r["student"]
         ws.append([s.last_name, s.first_name, str(r["group"]), s.parent_phone,
-                   r["paid"], r["debt"]])
+                   r["price"], r["paid"], r["debt"]])
     return _xlsx_response(wb, "qarzdorlar.xlsx")
 
 
@@ -133,6 +131,14 @@ def group_filter(prefix=""):
     }
 
 
+def paid_total(student):
+    return student.payments.aggregate(s=Sum("amount"))["s"] or 0
+
+
+def left_to_pay(student):
+    return max(student.total_price - paid_total(student), 0)
+
+
 SECTIONS = {
     "students": {
         "title": "O'quvchilar", "one": "O'quvchi",
@@ -145,8 +151,9 @@ SECTIONS = {
             ("O'quvchi", lambda o: str(o)),
             ("Guruh", lambda o: str(o.group)),
             ("Ota-ona telefoni", lambda o: o.parent_phone),
-            ("To'lov sanasi", lambda o: f"Oyning {o.payment_day}-sanasi"),
-            ("Holat", lambda o: "O'qiyapti" if o.is_active else "Ketgan"),
+            ("Yillik narx", lambda o: money(o.total_price)),
+            ("To'lagan", lambda o: money(paid_total(o))),
+            ("Qolgan", lambda o: money(left_to_pay(o))),
         ],
     },
     "groups": {
@@ -163,7 +170,7 @@ SECTIONS = {
         "columns": [
             ("Guruh", lambda o: o.name),
             ("Fan", lambda o: str(o.subject)),
-            ("Oylik narx", lambda o: money(o.monthly_price)),
+            ("Yillik narx", lambda o: money(o.yearly_price)),
             ("O'quvchilar soni", lambda o: o.students.count()),
         ],
     },
@@ -184,10 +191,11 @@ SECTIONS = {
         "filter": group_filter("student__"),
         "columns": [
             ("O'quvchi", lambda o: str(o.student)),
-            ("Summa", lambda o: money(o.amount)),
-            ("Qaysi oy uchun", lambda o: month_label(o.for_month)),
+            ("To'ladi", lambda o: money(o.amount)),
             ("To'langan sana", lambda o: o.paid_date.strftime("%d.%m.%Y")),
             ("Turi", lambda o: o.get_method_display()),
+            ("Yillik narx", lambda o: money(o.student.total_price)),
+            ("Qolgan qarz", lambda o: money(left_to_pay(o.student))),
         ],
     },
     "weekly": {

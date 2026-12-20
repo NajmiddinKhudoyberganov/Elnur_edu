@@ -17,7 +17,7 @@ from .templatetags.money import money
 # ---------- Qarzdorlar ----------
 
 
-def get_debtors():
+def get_debtors(q="", group_id=None):
     month_start = timezone.localdate().replace(day=1)
     students = (
         Student.objects.filter(is_active=True, group__monthly_price__gt=0)
@@ -28,6 +28,16 @@ def get_debtors():
             )
         )
     )
+    if q:
+        students = students.filter(
+            Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(parent_phone__icontains=q)
+            | Q(phone__icontains=q)
+        )
+    if group_id:
+        students = students.filter(group_id=group_id)
+
     rows = []
     for s in students:
         debt = s.group.monthly_price - s.paid
@@ -37,13 +47,26 @@ def get_debtors():
     return rows
 
 
+def _debtor_filters(request):
+    q = request.GET.get("q", "").strip()
+    selected = request.GET.get("f", "")
+    group_id = int(selected) if selected.isdigit() else None
+    if group_id is None:
+        selected = ""
+    return q, selected, group_id
+
+
 @manager_required
 def debtors(request):
-    rows = get_debtors()
+    q, selected, group_id = _debtor_filters(request)
+    rows = get_debtors(q, group_id)
     return render(request, "main/debtors.html", {
         "rows": rows,
         "total": sum(r["debt"] for r in rows),
         "month": timezone.localdate(),
+        "q": q,
+        "selected": selected,
+        "groups": Group.objects.select_related("subject"),
     })
 
 
@@ -60,11 +83,12 @@ def _xlsx_response(wb, filename):
 
 @manager_required
 def debtors_export(request):
+    q, _, group_id = _debtor_filters(request)
     wb = Workbook()
     ws = wb.active
     ws.title = "Qarzdorlar"
     ws.append(["Familiya", "Ism", "Guruh", "Ota-ona telefoni", "To'lagan", "Qarz"])
-    for r in get_debtors():
+    for r in get_debtors(q, group_id):
         s = r["student"]
         ws.append([s.last_name, s.first_name, str(r["group"]), s.parent_phone,
                    r["paid"], r["debt"]])
@@ -111,7 +135,7 @@ SECTIONS = {
             ("O'quvchi", lambda o: str(o)),
             ("Guruh", lambda o: str(o.group)),
             ("Ota-ona telefoni", lambda o: o.parent_phone),
-            ("To'lov kuni", lambda o: f"{o.payment_day}-kun"),
+            ("To'lov sanasi", lambda o: f"Oyning {o.payment_day}-sanasi"),
             ("Holat", lambda o: "O'qiyapti" if o.is_active else "Ketgan"),
         ],
     },

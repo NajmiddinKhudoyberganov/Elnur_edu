@@ -92,6 +92,12 @@ class StudentForm(StyledForm):
         model = Student
         fields = ["last_name", "first_name", "group", "parent_phone", "phone",
                   "payment_day", "is_active"]
+        labels = {
+            "payment_day": "Oyning nechanchi sanasida to'laydi (1 dan 28 gacha)",
+            "parent_phone": "Ota-ona telefoni",
+            "phone": "O'quvchi telefoni",
+            "is_active": "O'qiyapti",
+        }
 
 
 class PaymentForm(StyledForm):
@@ -121,6 +127,8 @@ class PaymentForm(StyledForm):
         self.fields["for_month"].choices = [(d.isoformat(), month_label(d)) for d in months]
         if not self.instance.pk:
             self.fields["for_month"].initial = today.replace(day=1).isoformat()
+        elif self.instance.for_month:
+            self.fields["for_month"].initial = self.instance.for_month.isoformat()
 
     def clean_for_month(self):
         return date.fromisoformat(self.cleaned_data["for_month"])

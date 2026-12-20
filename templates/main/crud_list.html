@@ -13,8 +13,8 @@
 
 {% if cfg.search %}
 <form method="get" class="d-flex flex-wrap gap-2 mb-4">
-  <input type="search" name="q" value="{{ q }}" class="form-control" style="max-width:320px"
-         placeholder="Qidirish: ism, familiya, telefon...">
+  <input type="search" name="q" value="{{ q }}" class="form-control" style="max-width:380px"
+         placeholder="{{ cfg.placeholder|default:'Qidirish' }}">
   {% if filter_options %}
   <select name="f" class="form-select" style="max-width:260px" onchange="this.form.submit()">
     <option value="">{{ filter_label }}</option>

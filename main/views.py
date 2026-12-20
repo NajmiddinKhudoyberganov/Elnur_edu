@@ -90,15 +90,13 @@ def weekly_export(request):
 
 # ---------- Ro'yxat / qo'shish / o'zgartirish / o'chirish ----------
 
-GROUP_FILTER = {
-    "field": "{prefix}group",
-    "options": lambda: Group.objects.select_related("subject"),
-    "label": "Hamma guruhlar",
-}
-
 
 def group_filter(prefix=""):
-    return {**GROUP_FILTER, "field": f"{prefix}group"}
+    return {
+        "field": f"{prefix}group",
+        "options": lambda: Group.objects.select_related("subject"),
+        "label": "Hamma guruhlar",
+    }
 
 
 SECTIONS = {
@@ -107,6 +105,7 @@ SECTIONS = {
         "model": Student, "form": StudentForm,
         "qs": lambda: Student.objects.select_related("group__subject"),
         "search": ["first_name", "last_name", "parent_phone", "phone"],
+        "placeholder": "Ism, familiya yoki telefon bo'yicha qidirish",
         "filter": group_filter(""),
         "columns": [
             ("O'quvchi", lambda o: str(o)),
@@ -121,6 +120,7 @@ SECTIONS = {
         "model": Group, "form": GroupForm,
         "qs": lambda: Group.objects.select_related("subject"),
         "search": ["name", "subject__name"],
+        "placeholder": "Guruh yoki fan nomi bo'yicha qidirish",
         "filter": {
             "field": "subject",
             "options": lambda: Subject.objects.all(),
@@ -138,6 +138,7 @@ SECTIONS = {
         "model": Subject, "form": SubjectForm,
         "qs": lambda: Subject.objects.all(),
         "search": ["name"],
+        "placeholder": "Fan nomi bo'yicha qidirish",
         "columns": [("Fan", lambda o: o.name)],
     },
     "payments": {
@@ -145,6 +146,7 @@ SECTIONS = {
         "model": Payment, "form": PaymentForm,
         "qs": lambda: Payment.objects.select_related("student__group"),
         "search": ["student__first_name", "student__last_name", "student__parent_phone"],
+        "placeholder": "O'quvchi ismi, familiyasi yoki telefon bo'yicha qidirish",
         "filter": group_filter("student__"),
         "columns": [
             ("O'quvchi", lambda o: str(o.student)),
@@ -159,6 +161,7 @@ SECTIONS = {
         "model": WeeklyResult, "form": WeeklyResultForm,
         "qs": lambda: WeeklyResult.objects.select_related("student__group"),
         "search": ["student__first_name", "student__last_name"],
+        "placeholder": "O'quvchi ismi yoki familiyasi bo'yicha qidirish",
         "filter": group_filter("student__"),
         "export": "weekly_export",
         "columns": [

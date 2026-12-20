@@ -5,3 +5,5 @@ media/
 *.pyc
 .env
 .env
+db_zaxira.sqlite3
+*.sqlite3

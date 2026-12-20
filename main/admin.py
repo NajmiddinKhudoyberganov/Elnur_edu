@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.db.models import F, Q, Sum
 from django.db.models.functions import Coalesce
@@ -14,6 +15,8 @@ from .models import (
     WeeklyResult,
 )
 
+UNIT_CHOICES = [("1000", "ming"), ("1000000", "mln"), ("1", "so'm")]
+
 
 class ScheduleInline(admin.TabularInline):
     model = Schedule
@@ -27,9 +30,13 @@ class SubjectAdmin(admin.ModelAdmin):
 
 @admin.register(Group)
 class GroupAdmin(admin.ModelAdmin):
-    list_display = ["name", "subject", "monthly_price"]
+    list_display = ["name", "subject", "monthly_price_fmt"]
     list_filter = ["subject"]
     inlines = [ScheduleInline]
+
+    @admin.display(description="Oylik narx")
+    def monthly_price_fmt(self, obj):
+        return f"{obj.monthly_price:,}".replace(",", " ")
 
 
 class PaymentStatusFilter(admin.SimpleListFilter):
@@ -103,9 +110,60 @@ class WeeklyResultAdmin(ExportMixin, admin.ModelAdmin):
         return obj.student.group
 
 
+class AmountWidget(forms.MultiWidget):
+    """Son + birlik (ming / mln / so'm)."""
+
+    def __init__(self, attrs=None):
+        widgets = [
+            forms.NumberInput(attrs={"min": 0, "step": "any", "placeholder": "300", "style": "width:140px"}),
+            forms.Select(choices=UNIT_CHOICES),
+        ]
+        super().__init__(widgets, attrs)
+
+    def decompress(self, value):
+        if value in (None, ""):
+            return [None, "1000"]
+        value = int(value)
+        if value and value % 1000000 == 0:
+            return [value // 1000000, "1000000"]
+        if value and value % 1000 == 0:
+            return [value // 1000, "1000"]
+        return [value, "1"]
+
+
+class AmountField(forms.MultiValueField):
+    widget = AmountWidget
+
+    def __init__(self, **kwargs):
+        fields_ = (
+            forms.DecimalField(min_value=0, decimal_places=3),
+            forms.ChoiceField(choices=UNIT_CHOICES),
+        )
+        super().__init__(fields=fields_, require_all_fields=True, **kwargs)
+
+    def compress(self, data_list):
+        if not data_list:
+            return None
+        number, unit = data_list
+        return int(number * int(unit))
+
+
+class PaymentForm(forms.ModelForm):
+    amount = AmountField(label="Summa")
+
+    class Meta:
+        model = Payment
+        fields = "__all__"
+
+
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
-    list_display = ["student", "for_month", "amount", "method", "paid_date"]
+    form = PaymentForm
+    list_display = ["student", "for_month", "amount_fmt", "method", "paid_date"]
     list_filter = ["for_month", "method", "student__group"]
     search_fields = ["student__first_name", "student__last_name"]
     autocomplete_fields = ["student"]
+
+    @admin.display(description="Summa (so'm)", ordering="amount")
+    def amount_fmt(self, obj):
+        return f"{obj.amount:,}".replace(",", " ")

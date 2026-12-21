@@ -217,6 +217,62 @@
         });
       }
 
+      /* Qidiruv maydoni tagida ismlar ro'yxati */
+      var box = document.createElement("div");
+      var menu = document.createElement("div");
+      var names = [], active = -1;
+      box.className = "position-relative";
+      box.style.cssText = "width:380px;max-width:100%";
+      input.before(box);
+      box.append(input, menu);
+      menu.className = "dropdown-menu w-100";
+
+      function hide() { menu.classList.remove("show"); }
+
+      function pick(name) {
+        input.value = name;
+        filter();
+        hide();
+      }
+
+      function draw() {
+        menu.innerHTML = "";
+        names.forEach(function (name, i) {
+          var item = document.createElement("button");
+          item.type = "button";
+          item.className = "dropdown-item" + (i === active ? " active" : "");
+          item.textContent = name;
+          item.addEventListener("mousedown", function (e) {
+            e.preventDefault();
+            pick(name);
+          });
+          menu.appendChild(item);
+        });
+        menu.classList.toggle("show", names.length > 0);
+      }
+
+      function suggest() {
+        filter();
+        var list = !input.value.trim() ? [] : Array.from(body.rows)
+          .filter(function (tr) { return !tr.hidden && !tr.querySelector("td[colspan]"); })
+          .map(function (tr) { return tr.cells[1].textContent.trim(); });
+        names = Array.from(new Set(list)).slice(0, 8);
+        active = -1;
+        draw();
+      }
+
+      input.addEventListener("keydown", function (e) {
+        if (!menu.classList.contains("show")) return;
+        if (e.key === "ArrowDown") active = (active + 1) % names.length;
+        else if (e.key === "ArrowUp") active = (active <= 0 ? names.length : active) - 1;
+        else if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(names[active]); return; }
+        else if (e.key === "Enter" || e.key === "Escape") { hide(); return; }
+        else return;
+        e.preventDefault();
+        draw();
+      });
+      input.addEventListener("blur", hide);
+
       function filter() {
         var q = input.value.trim().toLowerCase();
         Array.from(body.rows).forEach(function (tr) {
@@ -226,7 +282,7 @@
       }
 
       input.setAttribute("autocomplete", "off");
-      input.addEventListener("input", filter);
+      input.addEventListener("input", suggest);
       input.form.addEventListener("submit", function (e) {
         e.preventDefault();
         filter();

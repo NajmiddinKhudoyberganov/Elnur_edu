@@ -13,9 +13,13 @@ load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "faqat-lokal-ishlash-uchun-kalit")
 
-DEBUG = True
+DEBUG = os.environ.get("DEBUG") == "1"  # <-- o'zgardi
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [  # <-- o'zgardi
+    'elnuredu.pythonanywhere.com',
+    'localhost',
+    '127.0.0.1',
+]
 
 
 INSTALLED_APPS = [
@@ -84,6 +88,7 @@ USE_TZ = True
 
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'  # <-- o'zgardi (yangi qator)
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'

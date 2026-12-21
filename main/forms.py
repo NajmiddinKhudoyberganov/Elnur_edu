@@ -1,3 +1,5 @@
+import json
+
 from django import forms
 
 from .models import Admission, Group, Payment, Student, Subject, WeeklyResult
@@ -121,3 +123,13 @@ class AdmissionForm(StyledForm):
         model = Admission
         fields = ["last_name", "first_name", "university", "score",
                   "funding", "study_form", "year"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Tezkor qidiruv uchun o'quvchilar ro'yxati
+        students = list(Student.objects.values_list("last_name", "first_name"))
+        self.fields["last_name"].widget.attrs.update({
+            "data-students": json.dumps(students),
+            "autocomplete": "off",
+            "placeholder": "Familiyani yoza boshlang",
+        })

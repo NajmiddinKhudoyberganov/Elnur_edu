@@ -255,7 +255,7 @@ def weekly_percent(o):
 
 SECTIONS = {
     "admissions": {
-        "title": "Kirish natijalari", "one": "Kirish natijasi",
+        "title": "O'qishga kirganlar", "one": "O'qishga kirgan",
         "model": Admission, "form": AdmissionForm,
         "qs": lambda: Admission.objects.all(),
         "search": ["first_name", "last_name", "university"],

@@ -35,7 +35,7 @@
       <span>Hammaga bir xil maksimal ball:</span>
       <input type="number" min="1" id="allMax" class="form-control" style="width:110px" placeholder="50">
       <button type="button" class="btn btn-outline-dark btn-sm" id="applyMax">Qo'llash</button>
-      <span class="text-secondary small ms-auto">Ball bo'sh qolsa, "Topshirmadi" deb saqlanadi</span>
+      <span class="text-secondary small ms-auto">Ball yozilmagan o'quvchi "Topshirmadi" bo'lib saqlanadi</span>
     </div>
   </div>
 
@@ -46,9 +46,9 @@
           <tr>
             <th style="width:48px">#</th>
             <th>O'quvchi</th>
-            <th style="width:160px">Ball</th>
+            <th style="width:170px">Ball</th>
             <th style="width:160px">Maksimal ball</th>
-            <th>Holat</th>
+            <th style="width:150px">Holat</th>
           </tr>
         </thead>
         <tbody>
@@ -56,13 +56,10 @@
           <tr>
             <td class="text-secondary fw-bold">{{ forloop.counter }}</td>
             <td><strong>{{ r.student }}</strong></td>
-            <td><input type="number" min="0" name="score_{{ r.student.pk }}" value="{{ r.score }}" class="form-control"></td>
+            <td><input type="number" min="0" name="score_{{ r.student.pk }}" value="{{ r.score }}"
+                       placeholder="Topshirmadi" class="form-control score-input"></td>
             <td><input type="number" min="1" name="max_{{ r.student.pk }}" value="{{ r.max }}" class="form-control max-input"></td>
-            <td>
-              {% if not r.saved %}<span class="text-secondary">Kiritilmagan</span>
-              {% elif r.submitted %}<span class="text-success">Saqlangan</span>
-              {% else %}<span class="text-danger fw-bold">Topshirmadi</span>{% endif %}
-            </td>
+            <td class="state"></td>
           </tr>
           {% empty %}
           <tr><td colspan="5" class="text-center text-secondary py-5">Bu guruhda o'quvchi yo'q</td></tr>
@@ -78,6 +75,18 @@
 </form>
 
 <script>
+  function refreshState(input) {
+    var cell = input.closest("tr").querySelector(".state");
+    if (input.value.trim() === "") {
+      cell.innerHTML = '<span class="text-danger fw-bold">Topshirmadi</span>';
+    } else {
+      cell.innerHTML = '<span class="text-success">Saqlanadi</span>';
+    }
+  }
+  document.querySelectorAll(".score-input").forEach(function (el) {
+    refreshState(el);
+    el.addEventListener("input", function () { refreshState(el); });
+  });
   document.getElementById("applyMax").addEventListener("click", function () {
     var v = document.getElementById("allMax").value;
     if (!v) return;

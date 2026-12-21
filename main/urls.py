@@ -8,6 +8,7 @@ urlpatterns = [
     path("qarzdorlar/", views.debtors, name="debtors"),
     path("qarzdorlar/excel/", views.debtors_export, name="debtors_export"),
     path("haftalik/excel/", views.weekly_export, name="weekly_export"),
+    path("haftalik/kiritish/", views.weekly_bulk, name="weekly_bulk"),
     path("b/<str:key>/", views.crud_list, name="crud_list"),
     path("b/<str:key>/yangi/", views.crud_edit, name="crud_add"),
     path("b/<str:key>/<int:pk>/", views.crud_edit, name="crud_edit"),

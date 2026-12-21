@@ -8,7 +8,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from openpyxl import Workbook
 
 from .decorators import manager_required
@@ -222,7 +222,7 @@ def left_to_pay(student):
 
 def weekly_ball(o):
     if not o.submitted:
-        return format_html('<span class="text-danger fw-bold">Topshirmadi</span>')
+        return mark_safe('<span class="text-danger fw-bold">Topshirmadi</span>')
     return f"{o.score} / {o.max_score}"
 
 

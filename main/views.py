@@ -31,7 +31,6 @@ def get_debtors(q="", group_id=None):
             Q(first_name__icontains=q)
             | Q(last_name__icontains=q)
             | Q(parent_phone__icontains=q)
-            | Q(phone__icontains=q)
         )
     if group_id:
         students = students.filter(group_id=group_id)
@@ -120,6 +119,9 @@ def weekly_export(request):
     group = request.GET.get("f", "")
     if group.isdigit():
         qs = qs.filter(student__group_id=int(group))
+    week = request.GET.get("w", "")
+    if week:
+        qs = qs.filter(week_date=week)
     qs = _with_percent(qs).order_by(*WEEKLY_ORDER)
     for w in qs:
         s = w.student
@@ -235,13 +237,13 @@ SECTIONS = {
         "title": "O'quvchilar", "one": "O'quvchi",
         "model": Student, "form": StudentForm,
         "qs": lambda: Student.objects.select_related("group__subject"),
-        "search": ["first_name", "last_name", "parent_phone", "phone"],
+        "search": ["first_name", "last_name", "parent_phone"],
         "placeholder": "Ism, familiya yoki telefon bo'yicha qidirish",
         "filter": group_filter(""),
         "columns": [
             ("O'quvchi", lambda o: str(o)),
             ("Guruh", lambda o: str(o.group)),
-            ("Ota-ona telefoni", lambda o: o.parent_phone),
+            ("Telefon (ota-ona)", lambda o: o.parent_phone),
             ("Yillik narx", lambda o: money(o.total_price)),
             ("To'lagan", lambda o: money(paid_total(o))),
             ("Qolgan", lambda o: money(left_to_pay(o))),
@@ -340,6 +342,17 @@ def crud_list(request, key):
         else:
             selected = ""
 
+    week_options = None
+    week = ""
+    if key == "weekly":
+        week_options = (
+            WeeklyResult.objects.order_by("-week_date")
+            .values_list("week_date", flat=True).distinct()
+        )
+        week = request.GET.get("w", "")
+        if week:
+            qs = qs.filter(week_date=week)
+
     if cfg.get("order"):
         qs = qs.order_by(*cfg["order"])
 
@@ -349,6 +362,7 @@ def crud_list(request, key):
         "headers": [h for h, _ in cfg["columns"]],
         "q": q, "selected": selected, "filter_options": filter_options,
         "filter_label": flt["label"] if flt else "",
+        "week_options": week_options, "week": week,
         "count": len(rows),
     })
 

@@ -5,7 +5,7 @@
   <h2 class="mb-0">{{ cfg.title }} <small class="text-secondary fs-6">{{ count }} ta</small></h2>
   <div class="d-flex gap-2 flex-wrap">
     {% if cfg.export %}
-    <a href="{% url cfg.export %}{% if selected %}?f={{ selected }}{% endif %}" class="btn btn-outline-dark"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    <a href="{% url cfg.export %}?f={{ selected }}&w={{ week }}" class="btn btn-outline-dark"><i class="bi bi-file-earmark-excel"></i> Excel</a>
     {% endif %}
     {% if cfg.bulk %}
     <a href="{% url 'weekly_bulk' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Natija qo'shish</a>
@@ -27,8 +27,16 @@
     {% endfor %}
   </select>
   {% endif %}
+  {% if week_options is not None %}
+  <select name="w" class="form-select" style="max-width:220px" onchange="this.form.submit()">
+    <option value="">Hamma haftalar</option>
+    {% for d in week_options %}
+    <option value="{{ d|date:'Y-m-d' }}" {% if week == d|date:'Y-m-d' %}selected{% endif %}>{{ d|date:"d.m.Y" }}</option>
+    {% endfor %}
+  </select>
+  {% endif %}
   <button class="btn btn-primary"><i class="bi bi-search"></i> Izlash</button>
-  {% if q or selected %}
+  {% if q or selected or week %}
   <a href="{% url 'crud_list' key %}" class="btn btn-outline-dark">Tozalash</a>
   {% endif %}
 </form>

@@ -68,7 +68,6 @@ class Schedule(models.Model):
 class Student(models.Model):
     first_name = models.CharField("Ism", max_length=100)
     last_name = models.CharField("Familiya", max_length=100)
-    phone = models.CharField("Telefon", max_length=20, blank=True)
     parent_phone = models.CharField("Ota-ona telefoni", max_length=20)
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="students", verbose_name="Guruh")
     is_active = models.BooleanField("O'qiyapti", default=True)

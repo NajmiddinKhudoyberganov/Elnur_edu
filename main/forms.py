@@ -87,14 +87,11 @@ class GroupForm(StyledForm):
 class StudentForm(StyledForm):
     class Meta:
         model = Student
-        fields = ["last_name", "first_name", "group", "parent_phone", "phone",
-                  "is_active"]
+        fields = ["last_name", "first_name", "group", "parent_phone", "is_active"]
         labels = {
-            "parent_phone": "Ota-ona telefoni",
-            "phone": "O'quvchi telefoni",
+            "parent_phone": "Telefon (ota-ona)",
             "is_active": "O'qiyapti",
         }
-
 
 class PaymentForm(StyledForm):
     amount = AmountField(label="Qancha to'ladi")

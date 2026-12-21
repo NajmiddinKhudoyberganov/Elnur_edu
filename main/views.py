@@ -1,10 +1,14 @@
 import io
+from datetime import date
 
 from django.contrib import messages
 from django.db.models import FloatField, Q, Sum
 from django.db.models.functions import Cast, Coalesce
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.html import format_html
 from openpyxl import Workbook
 
 from .decorators import manager_required
@@ -34,7 +38,7 @@ def get_debtors(q="", group_id=None):
 
     rows = []
     for s in students:
-        price = s.total_price  # alohida narx yoki guruh narxi
+        price = s.total_price
         if price <= 0:
             continue
         debt = price - s.paid
@@ -93,13 +97,17 @@ def debtors_export(request):
     return _xlsx_response(wb, "qarzdorlar.xlsx")
 
 
+# ---------- Haftalik ball ----------
+
+
 def _with_percent(qs):
     return qs.annotate(
         pct=Cast("score", FloatField()) * 100.0 / Cast("max_score", FloatField())
     )
 
 
-WEEKLY_ORDER = ["-pct", "student__last_name", "student__first_name"]
+# Topshirmaganlar eng pastda, qolganlari foiz bo'yicha, teng bo'lsa familiya
+WEEKLY_ORDER = ["-submitted", "-pct", "student__last_name", "student__first_name"]
 
 
 @manager_required
@@ -115,9 +123,82 @@ def weekly_export(request):
     qs = _with_percent(qs).order_by(*WEEKLY_ORDER)
     for w in qs:
         s = w.student
+        if w.submitted:
+            ball, foiz = w.score, w.percent
+        else:
+            ball, foiz = "Topshirmadi", ""
         ws.append([s.group.subject.name, s.group.name, s.last_name, s.first_name,
-                   w.week_date.strftime("%d.%m.%Y"), w.score, w.max_score, w.percent])
+                   w.week_date.strftime("%d.%m.%Y"), ball, w.max_score, foiz])
     return _xlsx_response(wb, "haftalik_ball.xlsx")
+
+
+@manager_required
+def weekly_bulk(request):
+    groups = Group.objects.select_related("subject")
+    g = request.GET.get("g", "")
+    group = groups.filter(pk=int(g)).first() if g.isdigit() else None
+
+    try:
+        week_date = date.fromisoformat(request.GET.get("d", ""))
+    except ValueError:
+        week_date = timezone.localdate()
+
+    ctx = {"groups": groups, "group": group, "week_date": week_date}
+    if not group:
+        return render(request, "main/weekly_bulk.html", ctx)
+
+    students = list(group.students.filter(is_active=True))
+
+    if request.method == "POST":
+        saved = 0
+        bad = []
+        for s in students:
+            raw_score = request.POST.get(f"score_{s.pk}", "").strip()
+            raw_max = request.POST.get(f"max_{s.pk}", "").strip()
+            max_score = int(raw_max) if raw_max.isdigit() and int(raw_max) > 0 else 100
+
+            if raw_score == "":
+                score, submitted = 0, False
+            elif raw_score.isdigit() and int(raw_score) <= max_score:
+                score, submitted = int(raw_score), True
+            else:
+                bad.append(str(s))
+                continue
+
+            WeeklyResult.objects.update_or_create(
+                student=s, week_date=week_date,
+                defaults={"score": score, "max_score": max_score,
+                          "submitted": submitted},
+            )
+            saved += 1
+
+        if bad:
+            messages.error(
+                request,
+                "Noto'g'ri ball (maksimaldan katta yoki raqam emas), saqlanmadi: "
+                + ", ".join(bad),
+            )
+        if saved:
+            messages.success(request, f"{saved} ta o'quvchi natijasi saqlandi")
+        url = f"{reverse('weekly_bulk')}?g={group.pk}&d={week_date.isoformat()}"
+        return redirect(url)
+
+    existing = {
+        r.student_id: r
+        for r in WeeklyResult.objects.filter(student__in=students, week_date=week_date)
+    }
+    rows = []
+    for s in students:
+        r = existing.get(s.pk)
+        rows.append({
+            "student": s,
+            "score": r.score if r and r.submitted else "",
+            "max": r.max_score if r else 100,
+            "saved": r is not None,
+            "submitted": r.submitted if r else None,
+        })
+    ctx["rows"] = rows
+    return render(request, "main/weekly_bulk.html", ctx)
 
 
 # ---------- Ro'yxat / qo'shish / o'zgartirish / o'chirish ----------
@@ -137,6 +218,16 @@ def paid_total(student):
 
 def left_to_pay(student):
     return max(student.total_price - paid_total(student), 0)
+
+
+def weekly_ball(o):
+    if not o.submitted:
+        return format_html('<span class="text-danger fw-bold">Topshirmadi</span>')
+    return f"{o.score} / {o.max_score}"
+
+
+def weekly_percent(o):
+    return f"{o.percent}%" if o.submitted else "—"
 
 
 SECTIONS = {
@@ -209,12 +300,13 @@ SECTIONS = {
         "placeholder": "O'quvchi ismi yoki familiyasi bo'yicha qidirish",
         "filter": group_filter("student__"),
         "export": "weekly_export",
+        "bulk": True,
         "columns": [
             ("O'quvchi", lambda o: str(o.student)),
             ("Guruh", lambda o: str(o.student.group)),
             ("Sana", lambda o: o.week_date.strftime("%d.%m.%Y")),
-            ("Ball", lambda o: f"{o.score} / {o.max_score}"),
-            ("Foiz", lambda o: f"{o.percent}%"),
+            ("Ball", weekly_ball),
+            ("Foiz", weekly_percent),
         ],
     },
 }

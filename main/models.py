@@ -94,7 +94,8 @@ class Student(models.Model):
 class WeeklyResult(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="weekly_results", verbose_name="O'quvchi")
     week_date = models.DateField("Hafta sanasi")
-    score = models.PositiveIntegerField("Ball")
+    submitted = models.BooleanField("Topshirdi", default=True)
+    score = models.PositiveIntegerField("Ball", default=0)
     max_score = models.PositiveIntegerField("Maksimal ball", default=100)
     comment = models.CharField("Izoh", max_length=255, blank=True)
 
@@ -108,7 +109,7 @@ class WeeklyResult(models.Model):
 
     @property
     def percent(self):
-        if not self.max_score:
+        if not self.submitted or not self.max_score:
             return 0
         return round(self.score * 100 / self.max_score, 1)
 

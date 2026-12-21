@@ -113,5 +113,6 @@ class PaymentForm(StyledForm):
 class WeeklyResultForm(StyledForm):
     class Meta:
         model = WeeklyResult
-        fields = ["student", "week_date", "score", "max_score", "comment"]
+        fields = ["student", "week_date", "submitted", "score", "max_score", "comment"]
+        labels = {"submitted": "Topshirdi"}
         widgets = {"week_date": date_input()}

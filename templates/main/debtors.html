@@ -2,42 +2,65 @@
 {% load money %}
 {% block title %}Qarzdorlar - Elnur Edu{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-  <h2 class="mb-0">Shu oy to'lamaganlar <small class="text-secondary fs-6">{{ month|date:"F Y" }}</small></h2>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h2 class="mb-0">Qarzdorlar <small class="text-secondary fs-6">{{ rows|length }} ta</small></h2>
   {% if rows %}
-  <a href="{% url 'debtors_export' %}" class="btn btn-primary">
+  <a href="{% url 'debtors_export' %}?q={{ q|urlencode }}&f={{ selected }}" class="btn btn-primary">
     <i class="bi bi-file-earmark-excel"></i> Excel'ga yuklash
   </a>
   {% endif %}
 </div>
+
+<form method="get" class="d-flex flex-wrap gap-2 mb-4">
+  <input type="search" name="q" value="{{ q }}" class="form-control" style="max-width:380px"
+         placeholder="Ism, familiya yoki telefon bo'yicha qidirish">
+  <select name="f" class="form-select" style="max-width:260px" onchange="this.form.submit()">
+    <option value="">Hamma guruhlar</option>
+    {% for g in groups %}
+    <option value="{{ g.pk }}" {% if selected == g.pk|stringformat:"s" %}selected{% endif %}>{{ g }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary"><i class="bi bi-search"></i> Izlash</button>
+  {% if q or selected %}
+  <a href="{% url 'debtors' %}" class="btn btn-outline-dark">Tozalash</a>
+  {% endif %}
+</form>
 
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead>
         <tr>
+          <th style="width:48px">#</th>
           <th>O'quvchi</th>
           <th>Guruh</th>
           <th>Ota-ona telefoni</th>
-          <th class="text-end">Qarz</th>
+          <th class="text-end">Yillik narx</th>
+          <th class="text-end">To'lagan</th>
+          <th class="text-end">Qolgan qarz</th>
         </tr>
       </thead>
       <tbody>
         {% for r in rows %}
         <tr>
-          <td><strong>{{ r.student }}</strong> <span class="text-danger">to'lamadi</span></td>
+          <td class="text-secondary fw-bold">{{ forloop.counter }}</td>
+          <td><strong>{{ r.student }}</strong></td>
           <td>{{ r.group }}</td>
           <td><a href="tel:{{ r.student.parent_phone }}">{{ r.student.parent_phone }}</a></td>
-          <td class="text-end fw-bold">{{ r.debt|money }}</td>
+          <td class="text-end">{{ r.price|money }}</td>
+          <td class="text-end">{{ r.paid|money }}</td>
+          <td class="text-end fw-bold text-danger">{{ r.debt|money }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="4" class="text-center text-secondary py-5">Hamma shu oy to'lagan</td></tr>
+        <tr><td colspan="7" class="text-center text-secondary py-5">
+          {% if q or selected %}Hech narsa topilmadi{% else %}Qarzdor yo'q{% endif %}
+        </td></tr>
         {% endfor %}
       </tbody>
       {% if rows %}
       <tfoot>
         <tr>
-          <td colspan="3" class="text-end fw-bold">Jami qarz:</td>
+          <td colspan="6" class="text-end fw-bold">Jami qolgan qarz:</td>
           <td class="text-end fw-bold">{{ total|money }}</td>
         </tr>
       </tfoot>

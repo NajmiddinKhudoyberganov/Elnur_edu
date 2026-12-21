@@ -224,6 +224,48 @@ def weekly_delete(request):
     return redirect("crud_list", key="weekly")
 
 
+# ---------- O'qishga kirganlar ----------
+
+
+ADMISSION_SEARCH = ["first_name", "last_name", "university"]
+
+
+@manager_required
+def admissions_export(request):
+    qs = Admission.objects.all()
+    year = request.GET.get("y", "")
+    if year.isdigit():
+        qs = qs.filter(year=int(year))
+    q = request.GET.get("q", "").strip()
+    if q:
+        cond = Q()
+        for f in ADMISSION_SEARCH:
+            cond |= Q(**{f"{f}__icontains": q})
+        qs = qs.filter(cond)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "O'qishga kirganlar"
+    ws.append(["Familiya", "Ism", "Universitet", "Ball",
+               "Grant / Kontrakt", "Ta'lim shakli", "Yil"])
+    for a in qs:
+        ws.append([a.last_name, a.first_name, a.university, float(a.score),
+                   a.get_funding_display(), a.get_study_form_display(), a.year])
+    return _xlsx_response(wb, "oqishga_kirganlar.xlsx")
+
+
+@manager_required
+@require_POST
+def admissions_delete_year(request):
+    year = request.POST.get("y", "")
+    if year.isdigit():
+        count, _ = Admission.objects.filter(year=int(year)).delete()
+        messages.success(request, f"{year}-yil: {count} ta yozuv o'chirildi")
+    else:
+        messages.error(request, "Avval yilni tanlang")
+    return redirect("crud_list", key="admissions")
+
+
 # ---------- Ro'yxat / qo'shish / o'zgartirish / o'chirish ----------
 
 
@@ -258,7 +300,8 @@ SECTIONS = {
         "title": "O'qishga kirganlar", "one": "O'qishga kirgan",
         "model": Admission, "form": AdmissionForm,
         "qs": lambda: Admission.objects.all(),
-        "search": ["first_name", "last_name", "university"],
+        "search": ADMISSION_SEARCH,
+        "export": "admissions_export",
         "placeholder": "Ism, familiya yoki universitet bo'yicha qidirish",
         "columns": [
             ("Talaba", lambda o: str(o)),
@@ -389,6 +432,19 @@ def crud_list(request, key):
         if week:
             qs = qs.filter(week_date=week)
 
+    year_options = None
+    year = ""
+    if key == "admissions":
+        year_options = (
+            Admission.objects.order_by("-year")
+            .values_list("year", flat=True).distinct()
+        )
+        year = request.GET.get("y", "")
+        if year.isdigit():
+            qs = qs.filter(year=int(year))
+        else:
+            year = ""
+
     if cfg.get("order"):
         qs = qs.order_by(*cfg["order"])
 
@@ -399,6 +455,7 @@ def crud_list(request, key):
         "q": q, "selected": selected, "filter_options": filter_options,
         "filter_label": flt["label"] if flt else "",
         "week_options": week_options, "week": week,
+        "year_options": year_options, "year": year,
         "count": len(rows),
     })
 

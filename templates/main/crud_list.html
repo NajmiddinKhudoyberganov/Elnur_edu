@@ -13,8 +13,16 @@
       <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Haftani o'chirish</button>
     </form>
     {% endif %}
+    {% if year %}
+    <form method="post" action="{% url 'admissions_delete_year' %}"
+          onsubmit="return confirm('{{ year }}-yilning HAMMA yozuvlari butunlay o\'chirilsinmi?');">
+      {% csrf_token %}
+      <input type="hidden" name="y" value="{{ year }}">
+      <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Yilni o'chirish</button>
+    </form>
+    {% endif %}
     {% if cfg.export %}
-    <a href="{% url cfg.export %}?f={{ selected }}&w={{ week }}" class="btn btn-outline-dark"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    <a href="{% url cfg.export %}?f={{ selected }}&w={{ week }}&y={{ year }}&q={{ q|urlencode }}" class="btn btn-outline-dark"><i class="bi bi-file-earmark-excel"></i> Excel</a>
     {% endif %}
     {% if cfg.bulk %}
     <a href="{% url 'weekly_bulk' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Natija qo'shish</a>
@@ -44,8 +52,16 @@
     {% endfor %}
   </select>
   {% endif %}
+  {% if year_options is not None %}
+  <select name="y" class="form-select" style="max-width:220px" onchange="this.form.submit()">
+    <option value="">Hamma yillar</option>
+    {% for y in year_options %}
+    <option value="{{ y }}" {% if year == y|stringformat:"s" %}selected{% endif %}>{{ y }}-yil</option>
+    {% endfor %}
+  </select>
+  {% endif %}
   <button class="btn btn-primary"><i class="bi bi-search"></i> Izlash</button>
-  {% if q or selected or week %}
+  {% if q or selected or week or year %}
   <a href="{% url 'crud_list' key %}" class="btn btn-outline-dark">Tozalash</a>
   {% endif %}
 </form>
@@ -78,4 +94,16 @@
     </table>
   </div>
 </div>
+
+{% if key == "admissions" %}
+<script>
+  /* Yozgan zahoti jadvalni saralash */
+  document.querySelector("input[name=q]").addEventListener("input", function () {
+    var q = this.value.trim().toLowerCase();
+    document.querySelectorAll("tbody tr").forEach(function (tr) {
+      tr.hidden = !tr.textContent.toLowerCase().includes(q);
+    });
+  });
+</script>
+{% endif %}
 {% endblock %}

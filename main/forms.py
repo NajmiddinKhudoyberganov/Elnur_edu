@@ -131,5 +131,4 @@ class AdmissionForm(StyledForm):
         self.fields["last_name"].widget.attrs.update({
             "data-students": json.dumps(students),
             "autocomplete": "off",
-            "placeholder": "Familiyani yoza boshlang",
         })

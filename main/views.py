@@ -13,9 +13,10 @@ from django.views.decorators.http import require_POST
 from openpyxl import Workbook
 
 from .decorators import manager_required
-from .forms import (GroupForm, PaymentForm, StudentForm, SubjectForm,
-                    WeeklyResultForm)
-from .models import Group, Payment, Student, Subject, WeeklyResult
+from .forms import (AdmissionForm, GroupForm, PaymentForm, StudentForm,
+                    SubjectForm, WeeklyResultForm)
+from .models import (Admission, Group, Payment, Student, Subject,
+                     WeeklyResult)
 from .templatetags.money import money
 
 # ---------- Qarzdorlar ----------
@@ -253,6 +254,21 @@ def weekly_percent(o):
 
 
 SECTIONS = {
+    "admissions": {
+        "title": "Kirish natijalari", "one": "Kirish natijasi",
+        "model": Admission, "form": AdmissionForm,
+        "qs": lambda: Admission.objects.all(),
+        "search": ["first_name", "last_name", "university"],
+        "placeholder": "Ism, familiya yoki universitet bo'yicha qidirish",
+        "columns": [
+            ("Talaba", lambda o: str(o)),
+            ("Universitet", lambda o: o.university),
+            ("Ball", lambda o: o.score),
+            ("Grant / Kontrakt", lambda o: o.get_funding_display()),
+            ("Ta'lim shakli", lambda o: o.get_study_form_display()),
+            ("Yil", lambda o: str(o.year)),
+        ],
+    },
     "students": {
         "title": "O'quvchilar", "one": "O'quvchi",
         "model": Student, "form": StudentForm,

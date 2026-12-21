@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Group, Payment, Student, Subject, WeeklyResult
+from .models import Admission, Group, Payment, Student, Subject, WeeklyResult
 
 UNIT_CHOICES = [("1000", "ming"), ("1000000", "mln"), ("1", "so'm")]
 
@@ -93,6 +93,7 @@ class StudentForm(StyledForm):
             "is_active": "O'qiyapti",
         }
 
+
 class PaymentForm(StyledForm):
     amount = AmountField(label="Qancha to'ladi")
 
@@ -113,3 +114,10 @@ class WeeklyResultForm(StyledForm):
         fields = ["student", "week_date", "submitted", "score", "max_score", "comment"]
         labels = {"submitted": "Topshirdi"}
         widgets = {"week_date": date_input()}
+
+
+class AdmissionForm(StyledForm):
+    class Meta:
+        model = Admission
+        fields = ["last_name", "first_name", "university", "score",
+                  "funding", "study_form", "year"]

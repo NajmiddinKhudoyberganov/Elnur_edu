@@ -220,3 +220,27 @@ class Result(models.Model):
 
     def __str__(self):
         return f"{self.student_name} - {self.exam} {self.score}"
+
+
+class Admission(models.Model):
+    FUNDING = [("grant", "Grant"), ("contract", "Kontrakt")]
+    FORMS = [("day", "Kunduzgi"), ("part", "Sirtqi"), ("distance", "Masofaviy")]
+
+    first_name = models.CharField("Ism", max_length=100)
+    last_name = models.CharField("Familiya", max_length=100)
+    university = models.CharField("Universitet", max_length=200)
+    score = models.DecimalField(
+        "Umumiy ball", max_digits=4, decimal_places=1,
+        validators=[MinValueValidator(0), MaxValueValidator(189)],
+    )
+    funding = models.CharField("Grant / Kontrakt", max_length=10, choices=FUNDING)
+    study_form = models.CharField("Ta'lim shakli", max_length=10, choices=FORMS)
+    year = models.PositiveIntegerField("Kirgan yili", default=2026)
+
+    class Meta:
+        verbose_name = "Kirish natijasi"
+        verbose_name_plural = "Kirish natijalari"
+        ordering = ["-year", "-score"]
+
+    def __str__(self):
+        return f"{self.last_name} {self.first_name}"

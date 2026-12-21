@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.safestring import mark_safe
+from django.views.decorators.http import require_POST
 from openpyxl import Workbook
 
 from .decorators import manager_required
@@ -201,6 +202,25 @@ def weekly_bulk(request):
         })
     ctx["rows"] = rows
     return render(request, "main/weekly_bulk.html", ctx)
+
+
+@manager_required
+@require_POST
+def weekly_delete(request):
+    try:
+        week_date = date.fromisoformat(request.POST.get("w", ""))
+    except ValueError:
+        messages.error(request, "Avval haftani tanlang")
+        return redirect("crud_list", key="weekly")
+
+    qs = WeeklyResult.objects.filter(week_date=week_date)
+    group = request.POST.get("f", "")
+    if group.isdigit():
+        qs = qs.filter(student__group_id=int(group))
+
+    count, _ = qs.delete()
+    messages.success(request, f"{count} ta natija o'chirildi")
+    return redirect("crud_list", key="weekly")
 
 
 # ---------- Ro'yxat / qo'shish / o'zgartirish / o'chirish ----------

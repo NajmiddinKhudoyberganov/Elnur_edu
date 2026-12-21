@@ -200,5 +200,51 @@
       input.addEventListener("blur", hide);
     })();
   </script>
+  <script>
+    /* Hamma sahifalar uchun tezkor qidiruv */
+    (function () {
+      var input = document.querySelector("main input[name=q]");
+      var body = document.querySelector("main table tbody");
+      if (!input || !body) return;
+
+      function match(tr, q) {
+        var digits = /^[+\d ]+$/.test(q);
+        return Array.from(tr.cells).some(function (td, i) {
+          var text = td.textContent.trim().toLowerCase();
+          if (td.querySelector(".btn") || (i === 0 && /^\d+$/.test(text))) return false;
+          if (digits) return text.replace(/ /g, "").includes(q.replace(/ /g, ""));
+          return (" " + text.replace(/\s+/g, " ")).includes(" " + q);
+        });
+      }
+
+      function filter() {
+        var q = input.value.trim().toLowerCase();
+        Array.from(body.rows).forEach(function (tr) {
+          if (tr.querySelector("td[colspan]")) return;
+          tr.hidden = q !== "" && !match(tr, q);
+        });
+      }
+
+      input.setAttribute("autocomplete", "off");
+      input.addEventListener("input", filter);
+      input.form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        filter();
+      });
+
+      /* Sahifa oldin qidiruv bilan ochilgan bo'lsa, to'liq ro'yxatni olib kelamiz */
+      if (input.value) {
+        var url = new URL(location.href);
+        url.searchParams.delete("q");
+        fetch(url)
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            var fresh = new DOMParser().parseFromString(html, "text/html")
+              .querySelector("main table tbody");
+            if (fresh) { body.innerHTML = fresh.innerHTML; filter(); }
+          });
+      }
+    })();
+  </script>
 </body>
 </html>

@@ -3,3 +3,5 @@ python-dotenv
 django-import-export
 django-crispy-forms
 crispy-bootstrap5
+openpyxl
+Pillow

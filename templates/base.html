@@ -72,6 +72,25 @@
     .table { --bs-table-bg: transparent; --bs-table-color: var(--ink); --bs-table-border-color: var(--line); }
     .table thead th { color: var(--muted); font-weight: 500; font-size: .85rem; }
     .text-secondary { color: var(--muted) !important; }
+
+    /* Telefonda jadval qatorlari kartochka bo'lib ko'rinadi */
+    @media (max-width: 768px) {
+      .table-responsive { overflow-x: visible; }
+      .table thead { display: none; }
+      .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+      .table tr[hidden] { display: none; }
+      .table tr { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+      .table td {
+        display: flex; justify-content: space-between; gap: 16px;
+        padding: 4px 0; border: 0; text-align: right;
+      }
+      .table td[data-label]::before {
+        content: attr(data-label); color: var(--muted);
+        font-size: .85rem; text-align: left; flex-shrink: 0;
+      }
+      .table td.text-end { justify-content: flex-start; padding-top: 10px; }
+      .table td[colspan] { justify-content: center; }
+    }
     .btn { border-radius: 999px; padding: .55rem 1.4rem; font-weight: 500; }
     .btn-sm { padding: .3rem .9rem; }
     .btn-primary, .btn-dark { background: var(--btn-bg); border-color: var(--btn-bg); color: #fff; }
@@ -300,6 +319,27 @@
             if (fresh) { body.innerHTML = fresh.innerHTML; filter(); }
           });
       }
+    })();
+  </script>
+  <script>
+    /* Telefon ko'rinishi uchun katakchalarga ustun nomini yozib qo'yish */
+    (function () {
+      var heads = Array.from(document.querySelectorAll("main table thead th"))
+        .map(function (th) { return th.textContent.trim(); });
+      var body = document.querySelector("main table tbody");
+      if (!heads.length || !body) return;
+
+      function label() {
+        Array.from(body.rows).forEach(function (tr) {
+          Array.from(tr.cells).forEach(function (td, i) {
+            if (heads[i] && !td.hasAttribute("colspan")) td.setAttribute("data-label", heads[i]);
+          });
+        });
+      }
+
+      label();
+      /* Qidiruv jadvalni qayta chizganda ham yangilanadi */
+      new MutationObserver(label).observe(body, { childList: true });
     })();
   </script>
 </body>

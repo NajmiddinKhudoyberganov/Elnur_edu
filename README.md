@@ -1,6 +1,4 @@
-![Uploading image.png…]()
-
-
+![Elnur Edu](Screenshot From 2026-12-24 22-53-25.png)
 First get the repo on your machine:
 
 ```

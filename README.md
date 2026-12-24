@@ -1,3 +1,5 @@
+Admin panel for a Learning Center built with Django
+
 <img width="1847" height="898" alt="screenshot" src="https://github.com/user-attachments/assets/b3ddfef0-be0a-4ebd-8aba-7b40040a14c1" />
 
 First get the repo on your machine:

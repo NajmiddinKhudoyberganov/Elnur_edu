@@ -1,5 +1,6 @@
-![Uploading screenshot.png…]()
+![Elnur_edu](screenshot.png)
 
+First get the repo on your machine:
 First get the repo on your machine:
 
 ```

@@ -32,7 +32,7 @@ $ python manage.py createsuperuser
 Finally, run the server 🎉
 
 ```
-$ python manage.py runserver
+$ python or python3 manage.py runserver
 ```
 
 The site opens at http://127.0.0.1:8000. Admin panel: `/admin/`
